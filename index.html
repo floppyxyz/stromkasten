@@ -49,18 +49,51 @@
   .project-actions .btn { flex: 1 1 calc(33.333% - 5px); padding: 5px 4px; font-size: 11.5px; }
   .project-msg { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
   .project-msg.error { color: var(--danger); }
-  .controls { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 28px; }
-  .panel { margin-bottom: 24px; }
+  .controls { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 14px 24px; }
+  .panel {
+    margin-bottom: 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    overflow: hidden;
+  }
   .panel:last-child { margin-bottom: 0; }
+  .panel > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 12px;
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+  }
+  .panel > summary::-webkit-details-marker { display: none; }
+  .panel > summary:hover { background: #f7f9fc; }
+  .panel > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .panel > summary::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-right: 2px;
+    border-right: 1.8px solid var(--muted);
+    border-bottom: 1.8px solid var(--muted);
+    transform: rotate(45deg);
+    transition: transform 0.16s ease;
+  }
+  .panel[open] > summary::after { transform: rotate(225deg); }
+  .panel[open] > summary { border-bottom: 1px solid var(--line); }
   .panel h2 {
-    margin: 0 0 10px;
+    margin: 0;
     font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
   }
-  .panel-note { margin: -4px 0 12px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .panel-body { padding: 12px; }
+  .panel-note { margin: 0 0 10px; font-size: 12px; line-height: 1.45; color: var(--muted); }
   .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .field { display: block; min-width: 0; }
   .field > span { display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
@@ -651,8 +684,9 @@
     </header>
 
     <div class="controls">
-      <section class="panel" aria-labelledby="project-title">
-        <h2 id="project-title">Projekt</h2>
+      <details class="panel">
+        <summary><h2 id="project-title">Projekt</h2></summary>
+        <div class="panel-body">
         <div class="field-grid">
           <label class="field field-full">
             <span>Projekt auswählen</span>
@@ -672,10 +706,12 @@
         </div>
         <input type="file" id="projectFileInput" accept=".json,application/json" hidden>
         <p class="project-msg" id="projectMsg" role="status" hidden></p>
-      </section>
+        </div>
+      </details>
 
-      <section class="panel" aria-labelledby="mass-title">
-        <h2 id="mass-title">Maße</h2>
+      <details class="panel">
+        <summary><h2 id="mass-title">Maße</h2></summary>
+        <div class="panel-body">
         <div class="field-grid">
           <label class="field">
             <span>Etikettenhöhe (mm)</span>
@@ -756,17 +792,20 @@
             </select>
           </label>
         </div>
-      </section>
+        </div>
+      </details>
 
-      <section class="panel" aria-labelledby="rows-title">
-        <h2 id="rows-title">Felder, Reihen &amp; Sicherungen</h2>
+      <details class="panel" open>
+        <summary><h2 id="rows-title">Felder, Reihen &amp; Sicherungen</h2></summary>
+        <div class="panel-body">
         <p class="panel-note">Ein <strong>Feld</strong> entspricht einem Abschnitt im Kasten (z. B. links, Mitte, rechts) und enthält beliebig viele <strong>Reihen</strong>. Die Breite jeder Sicherung wird in Teilungseinheiten (TE) angegeben.</p>
         <p class="panel-note">Reihen am Griff <strong>⋮⋮</strong> ziehen, um sie umzusortieren oder in ein anderes Feld zu verschieben.</p>
         <div id="fieldsContainer"></div>
         <div class="add-row-wrap">
           <button type="button" class="btn" id="addFieldBtn">+ Feld hinzufügen</button>
         </div>
-      </section>
+        </div>
+      </details>
     </div>
 
     <footer class="sidebar-foot">
