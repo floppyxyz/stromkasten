@@ -1,0 +1,2572 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sicherungskasten-Beschriftung</title>
+<style>
+  :root {
+    --bg: #edf0f4;
+    --panel: #ffffff;
+    --ink: #17202b;
+    --muted: #5c6775;
+    --line: #d7dde6;
+    --line-strong: #b9c2cf;
+    --accent: #2563eb;
+    --accent-soft: #e8f0ff;
+    --danger: #dc2626;
+    --sidebar-w: 390px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  .app { display: flex; height: 100vh; height: 100dvh; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    width: var(--sidebar-w);
+    flex: 0 0 var(--sidebar-w);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+  }
+  .brand { padding: 18px 20px 14px; border-bottom: 1px solid var(--line); }
+  .brand h1 { margin: 0 0 4px; font-size: 18px; letter-spacing: -0.01em; }
+  .brand p { margin: 0; color: var(--muted); font-size: 13px; }
+  .controls { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 28px; }
+  .panel { margin-bottom: 24px; }
+  .panel:last-child { margin-bottom: 0; }
+  .panel h2 {
+    margin: 0 0 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .panel-note { margin: -4px 0 12px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { display: block; min-width: 0; }
+  .field > span { display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+  .field input, .field select {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: #fff;
+    font-size: 13px;
+  }
+  .field input:focus, .field select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+  .field input:disabled { opacity: 0.55; background: #f5f7fa; }
+  .field select:disabled { opacity: 0.55; background: #f5f7fa; }
+  .field-full { grid-column: 1 / -1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .chip {
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    line-height: 1.3;
+  }
+  .chip:hover { border-color: var(--line-strong); }
+  .chip.active { background: var(--accent-soft); border-color: #9bbaf7; color: #1d4ed8; font-weight: 600; }
+  .check-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: var(--ink); cursor: pointer; margin-top: 2px; }
+  .check-row input { margin: 2px 0 0; width: 15px; height: 15px; accent-color: var(--accent); }
+  .check-row small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; line-height: 1.4; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 13px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 13px;
+    cursor: pointer;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #f4f6f9; border-color: var(--line-strong); }
+  .btn:focus-visible, .icon-btn:focus-visible, .chip:focus-visible, .zoom-group button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 9px 16px; }
+  .btn.primary:hover { background: #1d4ed8; border-color: #1d4ed8; }
+  .btn.small { padding: 5px 8px; font-size: 12px; border-radius: 6px; }
+  .btn.danger-text { color: var(--danger); }
+  .btn.danger-text:hover { background: #fef2f2; border-color: #fecaca; }
+
+  .field-card {
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    padding: 10px;
+    margin-bottom: 14px;
+    background: #f2f6fc;
+  }
+  .field-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .field-index {
+    flex: none;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: #1d4ed8;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .field-name {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 7px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .field-name:hover { border-color: var(--line); }
+  .field-name:focus { outline: none; background: #fff; border-color: var(--accent); }
+  .field-meta { margin: 0 0 8px; text-align: right; font-size: 11px; color: var(--muted); }
+  .field-rows { padding-left: 6px; border-left: 2px solid #dbe4f0; min-height: 16px; border-radius: 6px; }
+  .field-rows .row-card { background: #fff; margin-bottom: 10px; }
+  .field-rows .row-card:last-child { margin-bottom: 0; }
+  .field-rows.drag-over-end { background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
+  .field-actions { display: flex; gap: 6px; margin-top: 9px; }
+  .field-actions .btn { flex: 1; border-style: dashed; }
+  .field-empty { margin: 4px 0 0; font-size: 12px; color: var(--muted); font-style: italic; }
+  .row-card {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 12px;
+    background: #fbfcfe;
+  }
+  .row-card.dragging { opacity: 0.45; }
+  .row-card.drag-before::before,
+  .row-card.drag-after::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3px;
+    border-radius: 3px;
+    background: var(--accent);
+    pointer-events: none;
+  }
+  .row-card.drag-before::before { top: -6px; }
+  .row-card.drag-after::after { bottom: -6px; }
+  .row-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .row-drag-handle {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 26px;
+    border-radius: 5px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1;
+    letter-spacing: -2px;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .row-drag-handle:hover { background: #e9eef5; color: var(--ink); }
+  .row-drag-handle:active { cursor: grabbing; }
+  .row-name {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .row-name:hover { border-color: var(--line); }
+  .row-name:focus { outline: none; background: #fff; border-color: var(--accent); }
+  .row-meta { flex: none; font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .row-meta-line { margin: -4px 0 8px; text-align: right; }
+  .row-autofill { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 6px 8px; border-radius: 7px; background: #f4f7fb; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .row-autofill label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; color: var(--ink); white-space: nowrap; }
+  .row-autofill input[type="checkbox"] { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+  .row-autofill input[type="number"] { width: 58px; padding: 3px 5px; border: 1px solid var(--line); border-radius: 5px; font-size: 12px; background: #fff; }
+  .row-autofill-info { font-weight: 600; color: var(--ink); }
+  .row-autofill-hint { flex-basis: 100%; margin: 0; font-size: 11px; line-height: 1.35; color: var(--muted); }
+  .fuse-list { display: flex; flex-direction: column; gap: 6px; }
+  .fuse-item { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 8px; }
+  .fuse-inputs { display: grid; grid-template-columns: 1fr 112px; gap: 6px; }
+  .fuse-inputs input {
+    width: 100%;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-size: 13px;
+  }
+  .fuse-inputs input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+  .fuse-controls { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
+  .fuse-num {
+    flex: none;
+    min-width: 24px;
+    padding: 3px 5px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: #1d4ed8;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .fuse-num[hidden] { display: none; }
+  .row-copy-btn { flex: none; padding: 4px 7px; font-size: 11.5px; }
+  .row-index {
+    flex: none;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: #eef2f8;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .fuse-controls select {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 6px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    font-size: 12px;
+  }
+  .icon-btn {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .icon-btn:hover:not(:disabled) { background: #f1f4f8; border-color: var(--line-strong); }
+  .icon-btn:disabled { opacity: 0.35; cursor: default; }
+  .icon-btn.danger:hover:not(:disabled) { background: #fef2f2; border-color: #fecaca; color: var(--danger); }
+  .empty-row { margin: 2px 2px 8px; font-size: 12px; color: var(--muted); font-style: italic; }
+  .add-row-actions { display: flex; gap: 5px; margin-top: 8px; }
+  .add-fuse-btn { flex: 1; min-width: 0; padding: 5px 2px; font-size: 11.5px; }
+  .add-row-wrap { margin-top: 2px; }
+  .add-row-wrap .btn { width: 100%; border-style: dashed; }
+
+  .sidebar-foot {
+    border-top: 1px solid var(--line);
+    padding: 12px 20px;
+    display: flex;
+    gap: 8px;
+    background: #fff;
+  }
+  .sidebar-foot .btn { flex: 1; font-size: 12.5px; }
+
+  /* ---------- Workspace ---------- */
+  .workspace { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    padding: 11px 20px;
+    background: rgba(255, 255, 255, 0.94);
+    border-bottom: 1px solid var(--line);
+    flex: none;
+  }
+  .status { margin-right: auto; font-size: 13px; color: var(--muted); }
+  .status strong { color: var(--ink); font-weight: 600; }
+  .zoom-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+  }
+  .zoom-group button {
+    width: 28px;
+    height: 26px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+  }
+  .zoom-group button:hover { background: #eef1f5; }
+  .zoom-group button.fit-btn { width: auto; padding: 0 9px; font-size: 12px; }
+  .view-switch {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+  }
+  .view-switch button {
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    padding: 5px 10px;
+    font-size: 12px;
+    line-height: 1.2;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .view-switch button:hover { background: #eef1f5; }
+  .view-switch button.active { background: var(--accent-soft); color: #1d4ed8; font-weight: 600; }
+  .view-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .zoom-label { min-width: 46px; text-align: center; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .preview-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 28px;
+    background-color: var(--bg);
+    background-image: radial-gradient(#d5dbe4 0.7px, transparent 0.7px);
+    background-size: 16px 16px;
+  }
+  .preview-pages { display: flex; flex-direction: column; align-items: center; gap: 28px; }
+  .page-shell { position: relative; flex: none; }
+  .page {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--pw);
+    height: var(--ph);
+    transform-origin: top left;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16), 0 16px 40px rgba(15, 23, 42, 0.12);
+    overflow: hidden;
+  }
+  .print-tip {
+    flex: none;
+    padding: 8px 20px;
+    border-top: 1px solid var(--line);
+    background: #fff;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .print-tip strong { color: var(--ink); font-weight: 600; }
+
+  /* ---------- Printable strip geometry (real millimetres) ---------- */
+  .strip {
+    position: absolute;
+    display: flex;
+  }
+  .strip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border: 0.25mm dashed #555;
+    pointer-events: none;
+  }
+  .cell {
+    position: relative;
+    box-sizing: border-box;
+    flex: none;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .label-number {
+    position: absolute;
+    left: 0.9mm;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #111;
+    font-family: Arial, Helvetica, "Liberation Sans", sans-serif;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .cell + .cell { border-left: 0.2mm dashed #777; }
+  .cell-inner {
+    width: 100%;
+    height: 100%;
+    padding: 0 1.1mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3mm;
+    overflow: hidden;
+    font-family: Arial, Helvetica, "Liberation Sans", sans-serif;
+    text-align: center;
+  }
+  .label-main {
+    max-width: 100%;
+    color: #111;
+    font-weight: 700;
+    line-height: 1.02;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .label-main--two {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    white-space: normal;
+  }
+  .label-main--two span {
+    display: block;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+  .label-note {
+    max-width: 100%;
+    color: #3f3f3f;
+    font-weight: 500;
+    line-height: 1.05;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .calibration { position: absolute; height: 4mm; color: #333; }
+  .cal-label {
+    position: absolute;
+    left: 50%;
+    top: -0.5mm;
+    transform: translateX(-50%);
+    font-family: Arial, Helvetica, "Liberation Sans", sans-serif;
+    font-size: 2.1mm;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .cal-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1.6mm;
+    border-left: 0.25mm solid #333;
+    border-right: 0.25mm solid #333;
+  }
+  .cal-line::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    border-top: 0.25mm solid #333;
+  }
+
+  /* ---------- Door list (Stromkreisverzeichnis) ---------- */
+  .door-page {
+    position: absolute;
+    inset: 0;
+    padding: var(--door-margin);
+    box-sizing: border-box;
+    font-family: Arial, Helvetica, "Liberation Sans", sans-serif;
+    color: #111;
+  }
+  .door-head { height: 20mm; box-sizing: border-box; padding-bottom: 3mm; overflow: hidden; }
+  .door-title { font-size: 6mm; font-weight: 700; line-height: 1.1; }
+  .door-sub { margin-top: 1.5mm; font-size: 3.1mm; color: #444; line-height: 1.3; }
+  .door-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: var(--door-font, 3.2mm);
+    line-height: 1.2;
+  }
+  .door-table th {
+    height: 7.5mm;
+    padding: 0 var(--door-pad, 1.2mm);
+    text-align: left;
+    font-size: var(--door-font-h, 3mm);
+    font-weight: 700;
+    border-bottom: 0.45mm solid #111;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .door-table td {
+    height: 7mm;
+    padding: 0 var(--door-pad, 1.2mm);
+    border-bottom: 0.2mm solid #b5b5b5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+  .door-table .door-num { font-weight: 700; }
+  .door-table .door-empty { color: #777; }
+  .door-table .door-col-num,
+  .door-table .door-col-field,
+  .door-table .door-col-row { text-align: center; }
+  .door-footer {
+    position: absolute;
+    left: var(--door-margin);
+    right: var(--door-margin);
+    bottom: calc(var(--door-margin) + var(--door-reserve) + 0.5mm);
+    font-size: 2.8mm;
+    line-height: 1;
+    color: #555;
+    text-align: right;
+  }
+  .door-empty-msg { margin: 6mm 0 0; font-size: 3.4mm; color: #555; }
+  .door-body { display: block; }
+  .door-group-title {
+    height: 7mm;
+    display: flex;
+    align-items: center;
+    font-size: 3.6mm;
+    font-weight: 700;
+    line-height: 1;
+    border-bottom: 0.35mm solid #111;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .door-group { display: block; margin-bottom: 4mm; }
+  .door-group:last-child { margin-bottom: 0; }
+  .door-col-num, .door-col-row { overflow: hidden; text-overflow: ellipsis; }
+  .check-grid { display: flex; flex-wrap: wrap; gap: 7px 14px; padding-top: 2px; }
+  .check-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12.5px;
+    color: var(--ink);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .check-inline input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+  .check-inline input:disabled + span { color: var(--muted); }
+
+  /* ---------- Responsive screen layout ---------- */
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    .app { flex-direction: column; height: auto; min-height: 100dvh; }
+    .sidebar { width: 100%; flex: none; border-right: 0; border-bottom: 1px solid var(--line); }
+    .controls { overflow: visible; }
+    .workspace { min-height: 70vh; }
+    .preview-scroll { padding: 16px; }
+  }
+
+  /* ---------- Print / PDF: one page = one sheet at 1:1 ---------- */
+  @media print {
+    html, body {
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+      background: #fff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .sidebar, .toolbar, .print-tip { display: none !important; }
+    .app { display: block; height: auto; min-height: 0; }
+    .workspace { display: block; min-height: 0; }
+    .preview-scroll {
+      display: block;
+      padding: 0;
+      overflow: visible;
+      background: #fff;
+    }
+    .preview-pages { display: block; }
+    body[data-view="door"] .page .strip,
+    body[data-view="strips"] .page .door-page { display: none !important; }
+    .page-shell {
+      display: block;
+      width: auto !important;
+      height: auto !important;
+      margin: 0 !important;
+      break-after: page;
+      page-break-after: always;
+    }
+    .page-shell:last-child { break-after: auto; page-break-after: auto; }
+    .door-page { position: absolute; inset: 0; }
+    .page {
+      position: relative !important;
+      transform: none !important;
+      width: var(--pw) !important;
+      height: calc(var(--ph) - 0.15mm) !important;
+      margin: 0 !important;
+      box-shadow: none !important;
+      overflow: hidden;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .page, .page * {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+</style>
+<style id="pageStyle"></style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <header class="brand">
+      <h1>Sicherungskasten</h1>
+      <p>Beschriftungen im Originalmaß – passend für jede Sicherungsbreite.</p>
+    </header>
+
+    <div class="controls">
+      <section class="panel" aria-labelledby="mass-title">
+        <h2 id="mass-title">Maße</h2>
+        <div class="field-grid">
+          <label class="field">
+            <span>Etikettenhöhe (mm)</span>
+            <input id="labelHeight" type="number" min="4" max="40" step="0.1" inputmode="decimal">
+          </label>
+          <label class="field">
+            <span>TE-Breite (mm)</span>
+            <input id="teWidth" type="number" min="10" max="30" step="0.1" inputmode="decimal">
+          </label>
+          <div class="field field-full">
+            <span>Höhen-Presets</span>
+            <div class="chips" id="heightPresets" role="group" aria-label="Höhen-Presets">
+              <button type="button" class="chip" data-preset="6">6 mm</button>
+              <button type="button" class="chip" data-preset="8">8 mm</button>
+              <button type="button" class="chip" data-preset="12">12 mm</button>
+              <button type="button" class="chip" data-preset="17.5">17,5 mm</button>
+            </div>
+          </div>
+          <label class="field">
+            <span>Seitenformat</span>
+            <select id="orientation">
+              <option value="landscape">A4 quer</option>
+              <option value="portrait">A4 hoch</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Seitenrand (mm)</span>
+            <input id="marginMm" type="number" min="3" max="30" step="0.5" inputmode="decimal">
+          </label>
+          <label class="field">
+            <span>Abstand Streifen (mm)</span>
+            <input id="gapMm" type="number" min="0" max="30" step="0.5" inputmode="decimal">
+          </label>
+          <label class="field" id="doorColsField">
+            <span>Spalten Türliste</span>
+            <select id="doorCols">
+              <option value="1">1 Spalte</option>
+              <option value="2" selected>2 Spalten</option>
+              <option value="3">3 Spalten</option>
+            </select>
+          </label>
+          <label class="field" id="doorTitleField">
+            <span>Titel Türliste</span>
+            <input id="doorTitle" type="text" maxlength="80" placeholder="Stromkreisverzeichnis" autocomplete="off">
+          </label>
+          <div class="field field-full" id="doorColumnsField">
+            <span>Spalten Türliste</span>
+            <div class="check-grid" id="doorColumnChecks" role="group" aria-label="Spalten der Türliste">
+              <label class="check-inline"><input type="checkbox" id="doorColNum" checked><span>Nr.</span></label>
+              <label class="check-inline"><input type="checkbox" id="doorColRow" checked><span>Reihe</span></label>
+              <label class="check-inline"><input type="checkbox" id="doorColLabel" checked><span>Beschriftung</span></label>
+              <label class="check-inline"><input type="checkbox" id="doorColNote" checked><span>Zusatz</span></label>
+            </div>
+          </div>
+          <div class="field field-full">
+            <label class="check-row">
+              <input id="calibration" type="checkbox">
+              <span>100-mm-Eichlinie auf jeder Seite
+                <small>Zum Nachmessen nach dem Druck: Die Linie muss exakt 100 mm lang sein.</small>
+              </span>
+            </label>
+          </div>
+          <div class="field field-full">
+            <label class="check-row">
+              <input id="showNumbers" type="checkbox" checked>
+              <span>Sicherungen durchnummerieren
+                <small>Nummern erscheinen auf den Etiketten und in der Türliste.</small>
+              </span>
+            </label>
+          </div>
+          <label class="field field-full" id="numberModeField">
+            <span>Nummerierung</span>
+            <select id="numberMode">
+              <option value="fieldRow">Feld.Reihe.Nr. (z. B. 1.2.3)</option>
+              <option value="field">Je Feld (1.1, 1.2 …)</option>
+              <option value="row">Je Reihe (1, 2, 3 …)</option>
+              <option value="continuous">Durchgehend (1, 2, 3 …)</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="rows-title">
+        <h2 id="rows-title">Felder, Reihen &amp; Sicherungen</h2>
+        <p class="panel-note">Ein <strong>Feld</strong> entspricht einem Abschnitt im Kasten (z. B. links, Mitte, rechts) und enthält beliebig viele <strong>Reihen</strong>. Die Breite jeder Sicherung wird in Teilungseinheiten (TE) angegeben.</p>
+        <p class="panel-note">Reihen am Griff <strong>⋮⋮</strong> ziehen, um sie umzusortieren oder in ein anderes Feld zu verschieben.</p>
+        <div id="fieldsContainer"></div>
+        <div class="add-row-wrap">
+          <button type="button" class="btn" id="addFieldBtn">+ Feld hinzufügen</button>
+        </div>
+      </section>
+    </div>
+
+    <footer class="sidebar-foot">
+      <button type="button" class="btn" id="loadExampleBtn">Beispiel laden</button>
+      <button type="button" class="btn danger-text" id="clearBtn">Alles leeren</button>
+    </footer>
+  </aside>
+
+  <section class="workspace">
+    <header class="toolbar">
+      <div class="status" id="status" aria-live="polite"></div>
+      <div class="view-switch" role="group" aria-label="Ansicht">
+        <button type="button" id="viewStripsBtn" class="active" aria-pressed="true">Beschriftungen</button>
+        <button type="button" id="viewDoorBtn" aria-pressed="false">Türliste</button>
+      </div>
+      <div class="zoom-group" role="group" aria-label="Vorschau-Zoom">
+        <button type="button" id="zoomOutBtn" title="Verkleinern" aria-label="Verkleinern">−</button>
+        <span class="zoom-label" id="zoomLabel">–</span>
+        <button type="button" id="zoomInBtn" title="Vergrößern" aria-label="Vergrößern">+</button>
+        <button type="button" class="fit-btn" id="zoomFitBtn" title="Seite einpassen">Einpassen</button>
+      </div>
+      <button type="button" class="btn primary" id="printBtn">Als PDF speichern / Drucken</button>
+    </header>
+
+    <div class="preview-scroll" id="previewScroll">
+      <div class="preview-pages" id="previewPages"></div>
+    </div>
+
+    <div class="print-tip" id="printTip">
+      <strong>Drucken / PDF:</strong> Im Browser-Dialog „Als PDF speichern“ oder einen Drucker wählen, Skalierung <strong>100 %</strong>, Ränder <strong>„Keine“</strong>, Kopf- und Fußzeilen ausschalten. Die 100-mm-Eichlinie auf jeder Seite dient zur Kontrolle.
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var PX_PER_MM = 96 / 25.4;
+  var FONT_STACK = 'Arial, Helvetica, "Liberation Sans", sans-serif';
+  var STORE_KEY = 'stromkasten-beschriftung-v1';
+  var PAD_X_MM = 1.1;
+  var CALIBRATION_RESERVE_MM = 6;
+
+  var LIMITS = {
+    labelHeightMm: [4, 40],
+    teMm: [10, 30],
+    marginMm: [3, 30],
+    gapMm: [0, 30]
+  };
+
+  var idCounter = 0;
+  function uid() {
+    idCounter += 1;
+    return 'id' + Date.now().toString(36) + idCounter.toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
+  function numOr(v, fallback) {
+    var n = typeof v === 'number' ? v : parseFloat(v);
+    return Number.isFinite(n) ? n : fallback;
+  }
+  function fmtMm(v) {
+    return Number(v).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+  }
+  function fmtTe(v) {
+    return Number(v).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' TE';
+  }
+  function escAttr(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function inputNum(v) { return String(Math.round(v * 100) / 100); }
+
+  function makeFuse(text, note, width, auto) {
+    return {
+      id: uid(),
+      text: typeof text === 'string' ? text : '',
+      note: typeof note === 'string' ? note : '',
+      width: clamp(Math.round(numOr(width, 1)), 1, 4),
+      auto: auto === true
+    };
+  }
+  var DEFAULT_AUTOFILL_TE = 12;
+  function makeRow(name, fuses, autofill) {
+    var enabled = autofill && autofill.enabled === true;
+    var maxTe = autofill && Number.isFinite(autofill.maxTe) && autofill.maxTe > 0
+      ? clamp(Math.round(autofill.maxTe), 1, 200)
+      : (enabled ? DEFAULT_AUTOFILL_TE : 0);
+    return {
+      id: uid(),
+      name: name || 'Neue Reihe',
+      fuses: Array.isArray(fuses) ? fuses : [],
+      autofillTe: enabled,
+      autofillMaxTe: maxTe
+    };
+  }
+  function rowAutofillInfo(row) {
+    if (!row || !row.autofillTe) return { enabled: false, maxTe: 0, usedTe: 0, freeTe: 0, over: false };
+    var usedTe = row.fuses.reduce(function (sum, f) { return sum + f.width; }, 0);
+    var maxTe = row.autofillMaxTe > 0 ? row.autofillMaxTe : DEFAULT_AUTOFILL_TE;
+    return {
+      enabled: true,
+      maxTe: maxTe,
+      usedTe: usedTe,
+      freeTe: maxTe > 0 ? Math.max(0, maxTe - usedTe) : 0,
+      over: maxTe > 0 && usedTe > maxTe
+    };
+  }
+  function rowAutofillText(info) {
+    if (!info.enabled) return '';
+    if (info.maxTe <= 0) return 'Ziel fehlt';
+    if (info.over) return info.usedTe + ' / ' + info.maxTe + ' TE · über Ziel';
+    if (info.freeTe > 0) return info.usedTe + ' / ' + info.maxTe + ' TE · ' + info.freeTe + ' frei';
+    return info.usedTe + ' / ' + info.maxTe + ' TE · voll';
+  }
+  function isAutoEmptyFuse(fuse) {
+    return fuse && fuse.auto === true && !String(fuse.text || '').trim() && !String(fuse.note || '').trim();
+  }
+  function usedTeOfRow(row) {
+    return row.fuses.reduce(function (sum, f) { return sum + f.width; }, 0);
+  }
+  function applyRowAutofill(row) {
+    if (!row) return;
+    if (!row.autofillTe) {
+      row.fuses = row.fuses.filter(function (fuse) { return !isAutoEmptyFuse(fuse); });
+      return;
+    }
+    var maxTe = row.autofillMaxTe > 0 ? row.autofillMaxTe : DEFAULT_AUTOFILL_TE;
+    if (maxTe <= 0) return;
+    while (usedTeOfRow(row) > maxTe) {
+      var removeIdx = -1;
+      for (var k = row.fuses.length - 1; k >= 0; k -= 1) {
+        if (isAutoEmptyFuse(row.fuses[k])) { removeIdx = k; break; }
+      }
+      if (removeIdx < 0) break;
+      row.fuses.splice(removeIdx, 1);
+    }
+    var freeTe = maxTe - usedTeOfRow(row);
+    for (var i = 0; i < freeTe; i += 1) {
+      row.fuses.push(makeFuse('', '', 1, true));
+    }
+  }
+  function makeField(name, rows) {
+    return { id: uid(), name: name || 'Neues Feld', rows: Array.isArray(rows) ? rows : [] };
+  }
+
+  function defaultSettings() {
+    return {
+      labelHeightMm: 12,
+      teMm: 17.5,
+      orientation: 'landscape',
+      marginMm: 10,
+      gapMm: 4,
+      calibration: true,
+      showNumbers: true,
+      numberMode: 'fieldRow',
+      doorCols: 2,
+      doorTitle: '',
+      doorColumns: { num: true, row: true, label: true, note: true }
+    };
+  }
+
+  function defaultState() {
+    return {
+      settings: defaultSettings(),
+      fields: [
+        makeField('Feld links', [
+          makeRow('Reihe 1', [
+            makeFuse('FI-Schalter', '40 A / 30 mA', 4),
+            makeFuse('Wohnzimmer', '16 A', 1),
+            makeFuse('Küche', '16 A', 1),
+            makeFuse('Bad', '16 A', 1),
+            makeFuse('Flur', '10 A', 1)
+          ]),
+          makeRow('Reihe 2', [
+            makeFuse('Licht EG', '10 A', 1),
+            makeFuse('Licht OG', '10 A', 1),
+            makeFuse('Außenbeleuchtung', '10 A', 1),
+            makeFuse('Keller', '10 A', 1),
+            makeFuse('Garage', '10 A', 1)
+          ]),
+          makeRow('Reihe 3', [
+            makeFuse('Steckdosen EG', '16 A', 1),
+            makeFuse('Steckdosen OG', '16 A', 1),
+            makeFuse('Arbeitszimmer', '16 A', 1),
+            makeFuse('Terrasse', '16 A', 1)
+          ])
+        ]),
+        makeField('Feld Mitte', [
+          makeRow('Reihe 1', [
+            makeFuse('Herd', '3×16 A', 3),
+            makeFuse('Backofen', '16 A', 1),
+            makeFuse('Spülmaschine', '16 A', 1),
+            makeFuse('Waschmaschine', '16 A', 1)
+          ]),
+          makeRow('Reihe 2', [
+            makeFuse('Trockner', '16 A', 1),
+            makeFuse('Kühlschrank', '16 A', 1),
+            makeFuse('Gefrierschrank', '16 A', 1),
+            makeFuse('Heizung', '16 A', 1)
+          ])
+        ]),
+        makeField('Feld rechts', [
+          makeRow('Reihe 1', [
+            makeFuse('PV-Anlage', '16 A', 2),
+            makeFuse('Wallbox', '32 A', 2),
+            makeFuse('Netzwerk', '10 A', 1),
+            makeFuse('Klingel', '6 A', 1)
+          ]),
+          makeRow('Reihe 2', [
+            makeFuse('Reserve', '16 A', 1),
+            makeFuse('Reserve', '16 A', 1),
+            makeFuse('Reserve', '16 A', 1),
+            makeFuse('Reserve', '16 A', 1)
+          ])
+        ])
+      ]
+    };
+  }
+
+  function sanitizeDoorColumns(src) {
+    var defaults = { num: true, row: true, label: true, note: true };
+    if (!src || typeof src !== 'object') return defaults;
+    return {
+      num: src.num !== false,
+      row: src.row !== false,
+      label: src.label !== false,
+      note: src.note !== false
+    };
+  }
+
+  function sanitizeFuses(fusesSrc) {
+    var fuses = [];
+    if (!Array.isArray(fusesSrc)) return fuses;
+    fusesSrc.forEach(function (f) {
+      if (!f || typeof f !== 'object') return;
+      fuses.push({
+        id: uid(),
+        text: typeof f.text === 'string' ? f.text : '',
+        note: typeof f.note === 'string' ? f.note : '',
+        width: clamp(Math.round(numOr(f.width, 1)), 1, 4),
+        auto: f.auto === true
+      });
+    });
+    return fuses;
+  }
+
+  function sanitizeRows(rowsSrc) {
+    var rows = [];
+    if (!Array.isArray(rowsSrc)) return rows;
+    rowsSrc.forEach(function (r, i) {
+      if (!r || typeof r !== 'object') return;
+      rows.push({
+        id: uid(),
+        name: typeof r.name === 'string' ? r.name : 'Reihe ' + (i + 1),
+        fuses: sanitizeFuses(r.fuses),
+        autofillTe: r.autofillTe === true,
+        autofillMaxTe: r.autofillTe === true
+          ? clamp(Math.round(numOr(r.autofillMaxTe, DEFAULT_AUTOFILL_TE)) || DEFAULT_AUTOFILL_TE, 1, 200)
+          : clamp(Math.round(numOr(r.autofillMaxTe, 0)), 0, 200)
+      });
+    });
+    return rows;
+  }
+
+  function sanitizeFields(fieldsSrc) {
+    var fields = [];
+    if (!Array.isArray(fieldsSrc)) return fields;
+    fieldsSrc.forEach(function (fd, i) {
+      if (!fd || typeof fd !== 'object') return;
+      var rows = sanitizeRows(fd.rows);
+      if (!rows.length) rows.push(makeRow('Reihe 1', []));
+      fields.push({
+        id: uid(),
+        name: typeof fd.name === 'string' ? fd.name : 'Feld ' + (i + 1),
+        rows: rows
+      });
+    });
+    return fields;
+  }
+
+  function sanitizeState(obj) {
+    var srcSettings = obj && typeof obj === 'object' && obj.settings && typeof obj.settings === 'object' ? obj.settings : {};
+    var mode = srcSettings.numberMode;
+    if (['fieldRow', 'field', 'row', 'continuous'].indexOf(mode) < 0) {
+      mode = srcSettings.numberByRow === true ? 'row' : 'fieldRow';
+    }
+    var settings = {
+      labelHeightMm: clamp(numOr(srcSettings.labelHeightMm, 12), LIMITS.labelHeightMm[0], LIMITS.labelHeightMm[1]),
+      teMm: clamp(numOr(srcSettings.teMm, 17.5), LIMITS.teMm[0], LIMITS.teMm[1]),
+      orientation: srcSettings.orientation === 'portrait' ? 'portrait' : 'landscape',
+      marginMm: clamp(numOr(srcSettings.marginMm, 10), LIMITS.marginMm[0], LIMITS.marginMm[1]),
+      gapMm: clamp(numOr(srcSettings.gapMm, 4), LIMITS.gapMm[0], LIMITS.gapMm[1]),
+      calibration: srcSettings.calibration !== false,
+      showNumbers: srcSettings.showNumbers !== false,
+      numberMode: mode,
+      doorCols: clamp(Math.round(numOr(srcSettings.doorCols, 2)), 1, 3),
+      doorTitle: typeof srcSettings.doorTitle === 'string' ? srcSettings.doorTitle.slice(0, 80) : '',
+      doorColumns: sanitizeDoorColumns(srcSettings.doorColumns)
+    };
+    var fields = [];
+    if (obj && Array.isArray(obj.fields)) {
+      fields = sanitizeFields(obj.fields);
+    }
+    if (!fields.length && obj && Array.isArray(obj.rows)) {
+      var legacyRows = sanitizeRows(obj.rows);
+      if (!legacyRows.length) legacyRows.push(makeRow('Reihe 1', []));
+      fields = [makeField('Feld 1', legacyRows)];
+    }
+    if (!fields.length) fields = [makeField('Feld 1', [makeRow('Reihe 1', [])])];
+    return { settings: settings, fields: fields };
+  }
+
+  function allRows() {
+    var list = [];
+    state.fields.forEach(function (field, fi) {
+      field.rows.forEach(function (row, ri) {
+        list.push({ field: field, fieldIndex: fi, row: row, rowIndex: ri });
+      });
+    });
+    return list;
+  }
+  function findField(fieldId) {
+    for (var i = 0; i < state.fields.length; i += 1) {
+      if (state.fields[i].id === fieldId) return state.fields[i];
+    }
+    return null;
+  }
+  function findRow(rowId) {
+    for (var fi = 0; fi < state.fields.length; fi += 1) {
+      var rows = state.fields[fi].rows;
+      for (var ri = 0; ri < rows.length; ri += 1) {
+        if (rows[ri].id === rowId) return rows[ri];
+      }
+    }
+    return null;
+  }
+  function findRowLocation(rowId) {
+    for (var fi = 0; fi < state.fields.length; fi += 1) {
+      var rows = state.fields[fi].rows;
+      for (var ri = 0; ri < rows.length; ri += 1) {
+        if (rows[ri].id === rowId) return { field: state.fields[fi], fieldIndex: fi, row: rows[ri], rowIndex: ri };
+      }
+    }
+    return null;
+  }
+  function findFuseIndex(row, fuseId) {
+    for (var i = 0; i < row.fuses.length; i += 1) {
+      if (row.fuses[i].id === fuseId) return i;
+    }
+    return -1;
+  }
+
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) return sanitizeState(JSON.parse(raw));
+    } catch (err) { /* storage unavailable or corrupt: fall back to example */ }
+    return defaultState();
+  }
+
+  var state = loadState();
+  var ui = { zoomMode: 'fit', manualScale: 1, currentScale: 1, view: 'strips' };
+  var currentLayout = null;
+  var saveTimer = null;
+  function computeNumbering() {
+    var mode = state.settings.numberMode || 'fieldRow';
+    var byId = {};
+    var total = 0;
+    var globalCounter = 0;
+    state.fields.forEach(function (field, fi) {
+      var fieldNo = fi + 1;
+      var fieldCounter = 0;
+      field.rows.forEach(function (row, ri) {
+        var rowNo = ri + 1;
+        var rowCounter = 0;
+        row.fuses.forEach(function (fuse) {
+          total += 1;
+          globalCounter += 1;
+          fieldCounter += 1;
+          rowCounter += 1;
+          var label;
+          if (mode === 'fieldRow') label = fieldNo + '.' + rowNo + '.' + rowCounter;
+          else if (mode === 'field') label = fieldNo + '.' + fieldCounter;
+          else if (mode === 'row') label = rowCounter;
+          else label = globalCounter;
+          byId[fuse.id] = { label: String(label), fieldNo: fieldNo, rowNo: rowNo, fieldName: field.name, rowName: row.name, n: rowCounter, fieldN: fieldCounter };
+        });
+      });
+    });
+    return { byId: byId, total: total, mode: mode };
+  }
+  function numberLabelFor(numbering, fuseId) {
+    var entry = numbering.byId[fuseId];
+    return entry ? entry.label : '';
+  }
+
+  function saveNow() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (err) { /* ignore */ }
+  }
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 250);
+  }
+  window.addEventListener('beforeunload', saveNow);
+
+  /* ---------- Element references ---------- */
+  var pageStyle = document.getElementById('pageStyle');
+  var previewScroll = document.getElementById('previewScroll');
+  var previewPages = document.getElementById('previewPages');
+  var fieldsContainer = document.getElementById('fieldsContainer');
+  var statusEl = document.getElementById('status');
+  var zoomLabel = document.getElementById('zoomLabel');
+
+  var labelHeightInput = document.getElementById('labelHeight');
+  var teWidthInput = document.getElementById('teWidth');
+  var orientationSelect = document.getElementById('orientation');
+  var marginInput = document.getElementById('marginMm');
+  var gapInput = document.getElementById('gapMm');
+  var calibrationInput = document.getElementById('calibration');
+  var heightPresets = document.getElementById('heightPresets');
+  var showNumbersInput = document.getElementById('showNumbers');
+  var numberModeSelect = document.getElementById('numberMode');
+  var doorColsSelect = document.getElementById('doorCols');
+  var doorTitleInput = document.getElementById('doorTitle');
+  var doorColumnInputs = {
+    num: document.getElementById('doorColNum'),
+    row: document.getElementById('doorColRow'),
+    label: document.getElementById('doorColLabel'),
+    note: document.getElementById('doorColNote')
+  };
+  var viewStripsBtn = document.getElementById('viewStripsBtn');
+  var viewDoorBtn = document.getElementById('viewDoorBtn');
+  var printTipEl = document.getElementById('printTip');
+
+  /* ---------- Text fitting (canvas measurement, millimetre output) ---------- */
+  var measureCanvas = document.createElement('canvas');
+  var measureCtx = measureCanvas.getContext('2d');
+  var fitCache = new Map();
+
+  function measureRatio(text, weight) {
+    measureCtx.font = weight + ' 100px ' + FONT_STACK;
+    return measureCtx.measureText(text).width / 100;
+  }
+
+  function fitTwoLine(text, availMm, maxFontMm, weight) {
+    var candidates = [];
+    var words = text.split(/\s+/).filter(Boolean);
+    if (words.length >= 2) {
+      for (var i = 1; i < words.length; i += 1) {
+        candidates.push([words.slice(0, i).join(' '), words.slice(i).join(' ')]);
+      }
+    }
+    var hyphenated = false;
+    if (words.length === 1) {
+      hyphenated = true;
+      candidates = [];
+      for (var p = 2; p <= text.length - 2; p += 1) {
+        candidates.push([text.slice(0, p) + '-', text.slice(p), p]);
+      }
+    }
+    var best = null;
+    candidates.forEach(function (pair) {
+      var ratioA = measureRatio(pair[0], weight);
+      var ratioB = measureRatio(pair[1], weight);
+      var maxRatio = Math.max(ratioA, ratioB);
+      if (maxRatio <= 0) return;
+      var size = Math.min(maxFontMm, availMm / maxRatio);
+      var score = 1;
+      if (hyphenated) {
+        var leftEnd = text.charAt(pair[2] - 1).toLowerCase();
+        var rightStart = text.charAt(pair[2]).toLowerCase();
+        var vowels = 'aeiouäöü';
+        if (vowels.indexOf(leftEnd) >= 0) score += 0.35;
+        if (vowels.indexOf(rightStart) >= 0) score -= 0.35;
+        // Prefer recognizable compound splits.
+        var compounds = ['zimmer', 'maschine', 'beleuchtung', 'steckdosen', 'schrank', 'küche', 'bad', 'licht', 'anlage', 'heizung', 'trockner', 'ofen', 'raum', 'garage', 'keller', 'flur', 'herd', 'netzwerk', 'klingel', 'terrasse', 'reserve', 'wallbox'];
+        if (compounds.indexOf(text.slice(pair[2]).toLowerCase()) >= 0) score += 1.2;
+        if (compounds.indexOf(text.slice(0, pair[2]).toLowerCase()) >= 0) score += 0.8;
+      }
+      var effective = size * Math.max(0.4, score);
+      if (!best || effective > best.effective) {
+        best = { lines: [pair[0], pair[1]], sizeMm: size, effective: effective };
+      }
+    });
+    if (!best || best.sizeMm < 0.95) return null;
+    return best;
+  }
+
+  function fitText(text, availMm, maxMm, minMm, weight) {
+    var key = weight + '|' + text + '|' + availMm.toFixed(2) + '|' + maxMm.toFixed(2) + '|' + minMm.toFixed(2);
+    var cached = fitCache.get(key);
+    if (cached) return cached;
+
+    var availPx = Math.max(1, availMm * PX_PER_MM);
+    var maxPx = maxMm * PX_PER_MM;
+    var minPx = Math.min(maxPx, minMm * PX_PER_MM);
+
+    measureCtx.font = weight + ' 100px ' + FONT_STACK;
+    var baseW = measureCtx.measureText(text).width;
+    var sizePx;
+    var out = text;
+
+    if (baseW <= 0) {
+      sizePx = maxPx;
+    } else {
+      sizePx = 100 * availPx / baseW;
+      if (sizePx < minPx) {
+        sizePx = minPx;
+        measureCtx.font = weight + ' ' + sizePx + 'px ' + FONT_STACK;
+        if (measureCtx.measureText(text).width > availPx) {
+          var lo = 0;
+          var hi = text.length;
+          while (lo < hi) {
+            var mid = Math.ceil((lo + hi) / 2);
+            var candidate = text.slice(0, mid).replace(/\s+$/, '') + '…';
+            if (measureCtx.measureText(candidate).width <= availPx) lo = mid;
+            else hi = mid - 1;
+          }
+          out = lo > 0 ? text.slice(0, lo).replace(/\s+$/, '') + '…' : '…';
+        }
+      } else if (sizePx > maxPx) {
+        sizePx = maxPx;
+      }
+    }
+
+    var result = { text: out, sizeMm: sizePx / PX_PER_MM };
+    if (fitCache.size > 2000) fitCache.clear();
+    fitCache.set(key, result);
+    return result;
+  }
+
+  /* ---------- Layout calculation ---------- */
+  function getPageSize() {
+    return state.settings.orientation === 'portrait'
+      ? { w: 210, h: 297 }
+      : { w: 297, h: 210 };
+  }
+
+  function computeLayout() {
+    var s = state.settings;
+    var size = getPageSize();
+    var pageW = size.w;
+    var pageH = size.h;
+    var margin = s.marginMm;
+    var contentW = Math.max(10, pageW - 2 * margin);
+    var contentH = Math.max(10, pageH - 2 * margin);
+    var labelH = s.labelHeightMm;
+    var calibReserve = s.calibration ? CALIBRATION_RESERVE_MM : 0;
+    var maxY = Math.max(labelH, contentH - calibReserve);
+
+    var pages = [{ strips: [] }];
+    var y = 0;
+    var splitCount = 0;
+    var fuseCount = 0;
+    var rowCount = 0;
+
+    state.fields.forEach(function (field, fieldIndex) {
+      field.rows.forEach(function (row, rowIndex) {
+        var fuses = row.fuses || [];
+        if (!fuses.length) return;
+        rowCount += 1;
+        fuseCount += fuses.length;
+
+        var segments = [];
+        var cur = [];
+        var curW = 0;
+        var curTe = 0;
+
+        fuses.forEach(function (fuse) {
+          var fw = fuse.width * s.teMm;
+          if (cur.length && curW + fw > contentW + 1e-6) {
+            segments.push({ fuses: cur, totalMm: curW, totalTe: curTe });
+            cur = [];
+            curW = 0;
+            curTe = 0;
+            splitCount += 1;
+          }
+          cur.push(fuse);
+          curW += fw;
+          curTe += fuse.width;
+        });
+        if (cur.length) segments.push({ fuses: cur, totalMm: curW, totalTe: curTe });
+
+        segments.forEach(function (seg) {
+          if (y > 0 && y + labelH > maxY + 1e-6) {
+            pages.push({ strips: [] });
+            y = 0;
+          }
+          pages[pages.length - 1].strips.push({
+            x: margin,
+            y: margin + y,
+            totalMm: seg.totalMm,
+            fuses: seg.fuses,
+            fieldName: field.name,
+            fieldIndex: fieldIndex + 1,
+            rowName: row.name,
+            rowIndex: rowIndex + 1
+          });
+          y += labelH + s.gapMm;
+        });
+      });
+    });
+
+    return {
+      pages: pages,
+      pageW: pageW,
+      pageH: pageH,
+      margin: margin,
+      contentW: contentW,
+      contentH: contentH,
+      labelH: labelH,
+      te: s.teMm,
+      gap: s.gapMm,
+      calibration: s.calibration,
+      splitCount: splitCount,
+      fuseCount: fuseCount,
+      rowCount: rowCount
+    };
+  }
+
+  /* ---------- Preview rendering ---------- */
+  function makeEl(tag, className) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    return el;
+  }
+
+  function createCell(fuse, labelH, te, number) {
+    var cell = makeEl('div', 'cell');
+    var cellW = fuse.width * te;
+    cell.style.width = cellW + 'mm';
+    var inner = makeEl('div', 'cell-inner');
+
+    var showNum = number !== null && number !== undefined;
+    var numSize = 0;
+    var padLeft = PAD_X_MM;
+    var rightPad = PAD_X_MM;
+    if (showNum) {
+      var numText = String(number);
+      var byHeight = labelH * 0.5 * 0.68;
+      var byWidth = (cellW * 0.28) / (0.62 * Math.max(1, numText.length));
+      numSize = Math.max(0.75, Math.min(byHeight, byWidth, 2.8));
+      var numEl = makeEl('div', 'label-number');
+      numEl.textContent = numText;
+      numEl.style.fontSize = numSize.toFixed(3) + 'mm';
+      cell.appendChild(numEl);
+      padLeft = 0.7 + numSize * 0.62 * numText.length + 0.7;
+    }
+    inner.style.paddingLeft = padLeft.toFixed(2) + 'mm';
+    inner.style.paddingRight = rightPad.toFixed(2) + 'mm';
+
+    var text = String(fuse.text || '').trim();
+    var note = String(fuse.note || '').trim();
+    var hasNote = note.length > 0;
+
+    if (text || hasNote) {
+      var availMm = Math.max(1, cellW - padLeft - rightPad - 0.3);
+      if (text) {
+        var maxMain = labelH * (hasNote ? 0.44 : 0.5);
+        var minMain = Math.min(maxMain, Math.max(labelH * 0.12, 1));
+        var mainFit = fitText(text, availMm, maxMain, minMain, 700);
+        var twoLine = null;
+        if (labelH >= 6 && text.length >= 4) {
+          var twoCandidate = fitTwoLine(text, availMm, maxMain / 2.08, 700);
+          if (twoCandidate && (mainFit.text !== text || twoCandidate.sizeMm > mainFit.sizeMm * 1.12)) {
+            twoLine = twoCandidate;
+          }
+        }
+        var mainEl = makeEl('div', 'label-main');
+        if (twoLine) {
+          mainEl.classList.add('label-main--two');
+          var lineA = document.createElement('span');
+          lineA.textContent = twoLine.lines[0];
+          var lineB = document.createElement('span');
+          lineB.textContent = twoLine.lines[1];
+          mainEl.appendChild(lineA);
+          mainEl.appendChild(lineB);
+          mainEl.style.fontSize = twoLine.sizeMm.toFixed(3) + 'mm';
+        } else {
+          mainEl.textContent = mainFit.text;
+          mainEl.style.fontSize = mainFit.sizeMm.toFixed(3) + 'mm';
+        }
+        inner.appendChild(mainEl);
+      }
+      if (hasNote) {
+        var maxNote = text ? Math.min(labelH * 0.30, 3.6) : labelH * 0.5;
+        var minNote = text ? Math.min(maxNote, Math.max(labelH * 0.08, 0.7)) : Math.min(maxNote, Math.max(labelH * 0.12, 1));
+        var noteFit = fitText(note, availMm, maxNote, minNote, 500);
+        var noteEl = makeEl('div', 'label-note');
+        noteEl.textContent = noteFit.text;
+        noteEl.style.fontSize = noteFit.sizeMm.toFixed(3) + 'mm';
+        inner.appendChild(noteEl);
+      }
+    }
+
+    cell.appendChild(inner);
+    return cell;
+  }
+
+  function appendCalibration(pageEl, margin, pageH) {
+    var cal = makeEl('div', 'calibration');
+    cal.style.left = margin + 'mm';
+    cal.style.top = (pageH - margin - 5) + 'mm';
+    cal.style.width = '100mm';
+    var label = makeEl('span', 'cal-label');
+    label.textContent = '100 mm';
+    cal.appendChild(label);
+    cal.appendChild(makeEl('div', 'cal-line'));
+    pageEl.appendChild(cal);
+  }
+
+  function updatePageStyle(layout) {
+    pageStyle.textContent = '@page { size: ' + layout.pageW + 'mm ' + layout.pageH + 'mm; margin: 0; }';
+  }
+
+  function doorTitleText() {
+    return (state.settings.doorTitle || '').trim() || 'Stromkreisverzeichnis';
+  }
+
+  var DOOR_COLUMN_DEFS = [
+    { key: 'num', cls: 'door-col-num', header: 'Nr.', weight: 12 },
+    { key: 'row', cls: 'door-col-row', header: 'Reihe', weight: 12 },
+    { key: 'label', cls: 'door-col-label', header: 'Beschriftung', weight: 44 },
+    { key: 'note', cls: 'door-col-note', header: 'Zusatz', weight: 32 }
+  ];
+  function doorActiveColumns() {
+    var cols = state.settings.doorColumns || {};
+    var list = DOOR_COLUMN_DEFS.filter(function (def) {
+      if (def.key === 'num' && !state.settings.showNumbers) return false;
+      return cols[def.key] !== false;
+    });
+    if (!list.length) list = [DOOR_COLUMN_DEFS[3]];
+    var totalWeight = list.reduce(function (sum, def) { return sum + def.weight; }, 0);
+    return list.map(function (def) {
+      return { key: def.key, cls: def.cls, header: def.header, widthPct: (def.weight / totalWeight) * 100 };
+    });
+  }
+
+  function doorGroupsData(numbering) {
+    var groups = [];
+    state.fields.forEach(function (field, fi) {
+      var entries = [];
+      field.rows.forEach(function (row, ri) {
+        row.fuses.forEach(function (fuse) {
+          var numEntry = numbering.byId[fuse.id];
+          entries.push({
+            number: state.settings.showNumbers ? (numEntry ? numEntry.label : '') : null,
+            fieldName: field.name || ('Feld ' + (fi + 1)),
+            fieldIndex: fi + 1,
+            rowName: row.name || ('Reihe ' + (ri + 1)),
+            rowIndex: ri + 1,
+            label: String(fuse.text || '').trim(),
+            note: String(fuse.note || '').trim(),
+            te: fuse.width
+          });
+        });
+      });
+      groups.push({
+        fieldName: field.name || ('Feld ' + (fi + 1)),
+        fieldIndex: fi + 1,
+        entries: entries
+      });
+    });
+    return groups;
+  }
+
+  function computeDoorLayout(numbering) {
+    var s = state.settings;
+    var pageW = 210;
+    var pageH = 297;
+    var margin = s.marginMm;
+    var calibReserve = s.calibration ? CALIBRATION_RESERVE_MM : 0;
+    var headerH = 20;
+    var footerReserve = calibReserve + 4;
+    var tableHeadH = 7.5;
+    var rowH = 7;
+    var cols = clamp(s.doorCols, 1, 3);
+    var colGap = 5;
+    var contentW = Math.max(30, pageW - 2 * margin);
+    var colW = (contentW - colGap * (cols - 1)) / cols;
+    var groupGap = 4;
+    var groupTitleH = 7;
+    var usableH = pageH - 2 * margin - headerH - footerReserve;
+    var bodyH = usableH - groupTitleH - tableHeadH;
+    var rowsPerCol = Math.max(1, Math.floor(bodyH / rowH));
+    var groups = doorGroupsData(numbering);
+    var entries = [];
+    groups.forEach(function (group) {
+      group.entries.forEach(function (entry) { entries.push(entry); });
+    });
+    var pages = [];
+    var currentBlocks = [];
+    var currentY = 0;
+    function pushPage() {
+      if (currentBlocks.length) pages.push(currentBlocks);
+      currentBlocks = [];
+      currentY = 0;
+    }
+    function makeTableBlock(entriesChunk) {
+      var count = entriesChunk.length;
+      var layoutCols = Math.min(cols, Math.max(1, count));
+      var perCol = Math.ceil(count / layoutCols);
+      var chunkH = tableHeadH + perCol * rowH;
+      return {
+        type: 'table',
+        entries: entriesChunk,
+        layoutCols: layoutCols,
+        perCol: perCol,
+        height: chunkH,
+        colW: colW,
+        colGap: colGap
+      };
+    }
+    if (!entries.length) {
+      pages.push([]);
+    } else {
+      groups.forEach(function (group) {
+        var groupEntries = group.entries;
+        if (!groupEntries.length) return;
+        var perPage = rowsPerCol * cols;
+        for (var start = 0; start < groupEntries.length; start += perPage) {
+          var chunk = groupEntries.slice(start, start + perPage);
+          var continueGroup = start > 0;
+          var titleH = groupTitleH;
+          var tableBlock = makeTableBlock(chunk);
+          if (currentY > 0 && currentY + titleH + tableBlock.height + groupGap > usableH + 1e-6) pushPage();
+          var titleBlock = { type: 'title', text: group.fieldName + (continueGroup ? ' (Fortsetzung)' : ''), height: titleH };
+          currentBlocks.push(titleBlock);
+          currentY += titleBlock.height;
+          currentBlocks.push(tableBlock);
+          currentY += tableBlock.height + groupGap;
+        }
+      });
+      pushPage();
+    }
+    return {
+      pageW: pageW,
+      pageH: pageH,
+      margin: margin,
+      cols: cols,
+      colW: colW,
+      colGap: colGap,
+      rowsPerCol: rowsPerCol,
+      bodyH: bodyH,
+      footerReserve: calibReserve + 4,
+      calibReserve: calibReserve,
+      entries: entries,
+      groups: groups,
+      pages: pages
+    };
+  }
+
+  function buildDoorTableEl(doorLayout, block, visibleCols) {
+    var table = makeEl('table', 'door-table');
+    var doorFont = clamp(doorLayout.colW * 0.031, 2.2, 3.0);
+    var doorPad = clamp(doorLayout.colW * 0.013, 0.6, 1.2);
+    table.style.setProperty('--door-font', doorFont.toFixed(2) + 'mm');
+    table.style.setProperty('--door-font-h', (doorFont * 0.94).toFixed(2) + 'mm');
+    table.style.setProperty('--door-pad', doorPad.toFixed(2) + 'mm');
+    var thead = makeEl('thead', '');
+    var headRow = makeEl('tr', '');
+    for (var hc = 0; hc < block.layoutCols; hc += 1) {
+      visibleCols.forEach(function (spec) {
+        var th = makeEl('th', spec.cls);
+        th.style.width = (spec.widthPct / block.layoutCols).toFixed(3) + '%';
+        th.textContent = spec.header;
+        headRow.appendChild(th);
+      });
+    }
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    var tbody = makeEl('tbody', '');
+    for (var r = 0; r < block.perCol; r += 1) {
+      var tr = makeEl('tr', '');
+      for (var c = 0; c < block.layoutCols; c += 1) {
+        var entry = block.entries[c * block.perCol + r];
+        visibleCols.forEach(function (spec) {
+          var td = makeEl('td', spec.cls);
+          if (!entry) {
+            td.textContent = '';
+            tr.appendChild(td);
+            return;
+          }
+          if (spec.key === 'num') {
+            td.classList.add('door-num');
+            td.textContent = entry.number !== null ? String(entry.number) : '';
+          } else if (spec.key === 'row') {
+            td.textContent = String(entry.rowIndex);
+            td.title = entry.rowName;
+          } else if (spec.key === 'label') {
+            if (!entry.label) td.classList.add('door-empty');
+            td.textContent = entry.label || '—';
+          } else if (spec.key === 'note') {
+            if (!entry.note) td.classList.add('door-empty');
+            td.textContent = entry.note || '';
+          }
+          tr.appendChild(td);
+        });
+      }
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    return table;
+  }
+
+  function buildDoorPageEl(doorLayout, blocks, pageIndex) {
+    var doorEl = makeEl('div', 'door-page');
+    doorEl.style.setProperty('--door-margin', doorLayout.margin + 'mm');
+    doorEl.style.setProperty('--door-reserve', doorLayout.calibReserve + 'mm');
+
+    var head = makeEl('div', 'door-head');
+    var title = makeEl('div', 'door-title');
+    title.textContent = doorTitleText();
+    head.appendChild(title);
+    var total = doorLayout.entries.length;
+    var subText = total + (total === 1 ? ' Sicherung' : ' Sicherungen');
+    if (doorLayout.pages.length > 1) subText += ' · Seite ' + (pageIndex + 1) + ' von ' + doorLayout.pages.length;
+    if (state.settings.showNumbers) {
+      var modeNames = { fieldRow: 'Feld.Reihe.Nr.', field: 'je Feld', row: 'je Reihe', continuous: 'durchgehend' };
+      subText += ' · Nummerierung: ' + (modeNames[state.settings.numberMode] || 'Feld.Reihe.Nr.');
+    }
+    var sub = makeEl('div', 'door-sub');
+    sub.textContent = subText;
+    head.appendChild(sub);
+    doorEl.appendChild(head);
+
+    if (!blocks.length) {
+      var empty = makeEl('p', 'door-empty-msg');
+      empty.textContent = 'Noch keine Beschriftungen vorhanden.';
+      doorEl.appendChild(empty);
+    } else {
+      var body = makeEl('div', 'door-body');
+      var visibleCols = doorActiveColumns();
+      blocks.forEach(function (block) {
+        if (block.type === 'title') {
+          var groupTitle = makeEl('div', 'door-group-title');
+          groupTitle.textContent = block.text;
+          body.appendChild(groupTitle);
+        } else if (block.type === 'table') {
+          var groupWrap = makeEl('div', 'door-group');
+          groupWrap.appendChild(buildDoorTableEl(doorLayout, block, visibleCols));
+          body.appendChild(groupWrap);
+        }
+      });
+      doorEl.appendChild(body);
+    }
+
+    var footer = makeEl('div', 'door-footer');
+    footer.textContent = 'Seite ' + (pageIndex + 1) + ' / ' + doorLayout.pages.length;
+    doorEl.appendChild(footer);
+
+    if (doorLayout.calibReserve > 0) appendCalibration(doorEl, doorLayout.margin, doorLayout.pageH);
+    return doorEl;
+  }
+
+  function renderPreview() {
+    var layout = computeLayout();
+    var numbering = computeNumbering();
+    var doorLayout = computeDoorLayout(numbering);
+    currentLayout = ui.view === 'door' ? doorLayout : layout;
+    updatePageStyle(currentLayout);
+    renderCurrentView(layout, numbering, doorLayout);
+  }
+
+  function renderCurrentView(layout, numbering, doorLayout) {
+    if (!layout) layout = computeLayout();
+    if (!numbering) numbering = computeNumbering();
+    if (!doorLayout) doorLayout = computeDoorLayout(numbering);
+    currentLayout = ui.view === 'door' ? doorLayout : layout;
+    updatePageStyle(currentLayout);
+    document.body.setAttribute('data-view', ui.view);
+
+    var frag = document.createDocumentFragment();
+    if (ui.view === 'door') {
+      doorLayout.pages.forEach(function (blocks, pi) {
+        var shell = makeEl('div', 'page-shell');
+        var pageEl = makeEl('div', 'page');
+        pageEl.style.setProperty('--pw', doorLayout.pageW + 'mm');
+        pageEl.style.setProperty('--ph', doorLayout.pageH + 'mm');
+        pageEl.appendChild(buildDoorPageEl(doorLayout, blocks, pi));
+        shell.appendChild(pageEl);
+        frag.appendChild(shell);
+      });
+    } else {
+      layout.pages.forEach(function (page) {
+        var shell = makeEl('div', 'page-shell');
+        var pageEl = makeEl('div', 'page');
+        pageEl.style.setProperty('--pw', layout.pageW + 'mm');
+        pageEl.style.setProperty('--ph', layout.pageH + 'mm');
+
+        page.strips.forEach(function (strip) {
+          var stripEl = makeEl('div', 'strip');
+          stripEl.style.left = strip.x + 'mm';
+          stripEl.style.top = strip.y + 'mm';
+          stripEl.style.width = strip.totalMm + 'mm';
+          stripEl.style.height = layout.labelH + 'mm';
+      strip.fuses.forEach(function (fuse) {
+        var number = state.settings.showNumbers ? numberLabelFor(numbering, fuse.id) : null;
+        stripEl.appendChild(createCell(fuse, layout.labelH, layout.te, number));
+      });
+          pageEl.appendChild(stripEl);
+        });
+
+        if (layout.calibration) appendCalibration(pageEl, layout.margin, layout.pageH);
+
+        shell.appendChild(pageEl);
+        frag.appendChild(shell);
+      });
+    }
+
+    previewPages.replaceChildren(frag);
+    applyZoom();
+    updateStatus(layout, doorLayout);
+  }
+
+  function updateStatus(layout, doorLayout) {
+    if (!doorLayout) doorLayout = computeDoorLayout(computeNumbering());
+    if (ui.view === 'door') {
+      var doorPagesText = doorLayout.pages.length === 1 ? '1 Seite' : doorLayout.pages.length + ' Seiten';
+      var entriesText = doorLayout.entries.length === 1 ? '1 Eintrag' : doorLayout.entries.length + ' Einträge';
+      statusEl.innerHTML = '<strong>Türliste</strong> · ' + doorPagesText + ' · ' + entriesText + (state.settings.showNumbers ? ' · nummeriert' : '');
+      return;
+    }
+    var pagesText = layout.pages.length === 1 ? '1 Seite' : layout.pages.length + ' Seiten';
+    var fusesText = layout.fuseCount === 1 ? '1 Sicherung' : layout.fuseCount + ' Sicherungen';
+    var format = state.settings.orientation === 'portrait' ? 'A4 hoch' : 'A4 quer';
+    var html = '<strong>' + pagesText + '</strong> · ' + fusesText + ' · ' + format;
+    if (layout.splitCount > 0) {
+      html += ' · ' + layout.splitCount + (layout.splitCount === 1 ? ' Streifenumbruch' : ' Streifenumbrüche');
+    }
+    statusEl.innerHTML = html;
+  }
+
+  /* ---------- Zoom ---------- */
+  function computeFitScale() {
+    var layout = currentLayout || computeLayout();
+    var pageWidthPx = layout.pageW * PX_PER_MM;
+    var available = previewScroll.clientWidth - 56;
+    return clamp(available / pageWidthPx, 0.12, 2);
+  }
+
+  function applyZoom() {
+    if (!currentLayout) return;
+    var layout = currentLayout;
+    var pw = layout.pageW * PX_PER_MM;
+    var ph = layout.pageH * PX_PER_MM;
+    var scale = ui.zoomMode === 'fit' ? computeFitScale() : ui.manualScale;
+    ui.currentScale = scale;
+
+    var shells = previewPages.querySelectorAll('.page-shell');
+    for (var i = 0; i < shells.length; i += 1) {
+      var shell = shells[i];
+      shell.style.width = (pw * scale) + 'px';
+      shell.style.height = (ph * scale) + 'px';
+      var page = shell.firstElementChild;
+      if (page) page.style.transform = 'scale(' + scale + ')';
+    }
+    zoomLabel.textContent = Math.round(scale * 100) + ' %';
+  }
+
+  document.getElementById('zoomOutBtn').addEventListener('click', function () {
+    var base = ui.zoomMode === 'fit' ? ui.currentScale : ui.manualScale;
+    ui.zoomMode = 'manual';
+    ui.manualScale = clamp(base * 0.85, 0.1, 3);
+    applyZoom();
+  });
+  document.getElementById('zoomInBtn').addEventListener('click', function () {
+    var base = ui.zoomMode === 'fit' ? ui.currentScale : ui.manualScale;
+    ui.zoomMode = 'manual';
+    ui.manualScale = clamp(base * 1.18, 0.1, 3);
+    applyZoom();
+  });
+  document.getElementById('zoomFitBtn').addEventListener('click', function () {
+    ui.zoomMode = 'fit';
+    applyZoom();
+  });
+
+  if (typeof ResizeObserver !== 'undefined') {
+    var resizeObserver = new ResizeObserver(function () {
+      if (ui.zoomMode === 'fit') applyZoom();
+    });
+    resizeObserver.observe(previewScroll);
+  } else {
+    window.addEventListener('resize', function () {
+      if (ui.zoomMode === 'fit') applyZoom();
+    });
+  }
+
+  /* ---------- Fields / rows editor ---------- */
+  function rowMetaText(row) {
+    var count = row.fuses.length;
+    var totalTe = row.fuses.reduce(function (sum, f) { return sum + f.width; }, 0);
+    return count + (count === 1 ? ' Sicherung' : ' Sicherungen') + ' · ' + fmtTe(totalTe) + ' · ' + fmtMm(totalTe * state.settings.teMm) + ' mm';
+  }
+  function fieldMetaText(field) {
+    var rowCount = field.rows.length;
+    var fuseCount = 0;
+    var totalTe = 0;
+    field.rows.forEach(function (row) {
+      fuseCount += row.fuses.length;
+      row.fuses.forEach(function (f) { totalTe += f.width; });
+    });
+    return rowCount + (rowCount === 1 ? ' Reihe' : ' Reihen') + ' · ' + fuseCount + (fuseCount === 1 ? ' Sicherung' : ' Sicherungen') + ' · ' + fmtTe(totalTe);
+  }
+
+  function fuseOptionsHtml(width) {
+    return [1, 2, 3, 4].map(function (n) {
+      return '<option value="' + n + '"' + (n === width ? ' selected' : '') + '>' + n + ' TE</option>';
+    }).join('');
+  }
+
+  function rowHtml(row, field, fieldIndex, rowIndex, numbering) {
+    var showNumbers = state.settings.showNumbers;
+    var isFirstRowInField = rowIndex === 0;
+    var isLastRowInField = rowIndex === field.rows.length - 1;
+    var isFirstRowOverall = fieldIndex === 0 && isFirstRowInField;
+    var isLastRowOverall = fieldIndex === state.fields.length - 1 && isLastRowInField;
+    var autofillInfo = rowAutofillInfo(row);
+    var autofillHtml = '<div class="row-autofill" data-role="autofill">' +
+      '<label><input type="checkbox" data-field="autofillTe"' + (row.autofillTe ? ' checked' : '') + '><span>Mit leeren Feldern auffüllen</span></label>' +
+      '<label><span>bis</span><input type="number" data-field="autofillMaxTe" min="1" max="200" step="1" inputmode="numeric" value="' + (row.autofillMaxTe > 0 ? String(row.autofillMaxTe) : String(DEFAULT_AUTOFILL_TE)) + '" placeholder="12"' + (row.autofillTe ? '' : ' disabled') + '><span>TE</span></label>' +
+      '<span class="row-autofill-info" data-role="autofill-info">' + rowAutofillText(autofillInfo) + '</span>' +
+      '<p class="row-autofill-hint">Füllt die Reihe automatisch mit leeren 1-TE-Feldern auf, bis die angegebene Breite erreicht ist (Standard 12 TE). Neue Sicherungen oder geänderte Breiten passen sich an; eigene leere Felder werden nicht automatisch entfernt.</p>' +
+    '</div>';
+    var fusesHtml = row.fuses.map(function (fuse, fi) {
+      var numEntry = numbering.byId[fuse.id];
+      var numText = numEntry ? numEntry.label : '';
+      var numHtml = '<span class="fuse-num" data-role="num"' + (showNumbers ? '' : ' hidden') + ' title="Nummer">' + escAttr(numText) + '</span>';
+      return '<div class="fuse-item" data-fuse-id="' + fuse.id + '">' +
+        '<div class="fuse-inputs">' +
+          '<input data-field="text" value="' + escAttr(fuse.text) + '" placeholder="Beschriftung" aria-label="Beschriftung">' +
+          '<input data-field="note" value="' + escAttr(fuse.note) + '" placeholder="Zusatz" aria-label="Zusatz (optional)">' +
+        '</div>' +
+        '<div class="fuse-controls">' +
+          numHtml +
+          '<select data-field="width" aria-label="Breite in Teilungseinheiten">' + fuseOptionsHtml(fuse.width) + '</select>' +
+          '<button type="button" class="icon-btn" data-action="move-up" title="Nach oben' + (fi === 0 ? ' (in vorherige Reihe)' : '') + '" aria-label="Nach oben" ' + (fi === 0 && isFirstRowOverall ? 'disabled' : '') + '>↑</button>' +
+          '<button type="button" class="icon-btn" data-action="move-down" title="Nach unten' + (fi === row.fuses.length - 1 ? ' (in nächste Reihe)' : '') + '" aria-label="Nach unten" ' + (fi === row.fuses.length - 1 && isLastRowOverall ? 'disabled' : '') + '>↓</button>' +
+          '<button type="button" class="icon-btn danger" data-action="delete-fuse" title="Sicherung löschen" aria-label="Sicherung löschen">×</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    return '<div class="row-card" data-row-id="' + row.id + '">' +
+      '<div class="row-head">' +
+        '<span class="row-drag-handle" draggable="true" data-role="row-drag" title="Reihe ziehen – auch in ein anderes Feld" aria-label="Reihe verschieben">⋮⋮</span>' +
+        '<span class="row-index" title="Feld.Reihe">' + (fieldIndex + 1) + '.' + (rowIndex + 1) + '</span>' +
+        '<input class="row-name" data-field="rowName" value="' + escAttr(row.name) + '" placeholder="Reihe ' + (rowIndex + 1) + '" aria-label="Reihenname">' +
+        '<button type="button" class="btn small row-copy-btn" data-action="copy-row" title="Reihe direkt darunter kopieren">Kopieren</button>' +
+        '<button type="button" class="icon-btn danger" data-action="delete-row" title="Reihe löschen" aria-label="Reihe löschen">×</button>' +
+      '</div>' +
+      '<div class="row-meta-line"><span class="row-meta" data-role="meta">' + rowMetaText(row) + '</span></div>' +
+      autofillHtml +
+      '<div class="fuse-list">' + fusesHtml + '</div>' +
+      (row.fuses.length === 0 ? '<p class="empty-row">Noch keine Sicherungen – unten Breite wählen.</p>' : '') +
+      '<div class="add-row-actions">' +
+        [1, 2, 3, 4].map(function (w) {
+          return '<button type="button" class="btn small add-fuse-btn" data-action="add-fuse" data-width="' + w + '">+ ' + w + ' TE</button>';
+        }).join('') +
+      '</div>' +
+    '</div>';
+  }
+
+  function fieldHtml(field, fieldIndex, numbering) {
+    var rowsHtml = field.rows.map(function (row, rowIndex) {
+      return rowHtml(row, field, fieldIndex, rowIndex, numbering);
+    }).join('');
+    return '<div class="field-card" data-field-id="' + field.id + '">' +
+      '<div class="field-head">' +
+        '<span class="field-index">Feld ' + (fieldIndex + 1) + '</span>' +
+        '<input class="field-name" data-field="fieldName" value="' + escAttr(field.name) + '" placeholder="Feld ' + (fieldIndex + 1) + '" aria-label="Feldname">' +
+        '<button type="button" class="icon-btn" data-action="move-field-up" title="Feld nach oben" aria-label="Feld nach oben" ' + (fieldIndex === 0 ? 'disabled' : '') + '>↑</button>' +
+        '<button type="button" class="icon-btn" data-action="move-field-down" title="Feld nach unten" aria-label="Feld nach unten" ' + (fieldIndex === state.fields.length - 1 ? 'disabled' : '') + '>↓</button>' +
+        '<button type="button" class="icon-btn danger" data-action="delete-field" title="Feld löschen" aria-label="Feld löschen">×</button>' +
+      '</div>' +
+      '<div class="field-meta" data-role="field-meta">' + fieldMetaText(field) + '</div>' +
+      '<div class="field-rows">' + rowsHtml + '</div>' +
+      (field.rows.length === 0 ? '<p class="field-empty">Noch keine Reihen in diesem Feld.</p>' : '') +
+      '<div class="field-actions">' +
+        '<button type="button" class="btn small" data-action="add-row">+ Reihe</button>' +
+        '<button type="button" class="btn small" data-action="copy-field" title="Feld mit allen Reihen kopieren">Feld kopieren</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function renderRows() {
+    var numbering = computeNumbering();
+    fieldsContainer.innerHTML = state.fields.map(function (field, fieldIndex) {
+      return fieldHtml(field, fieldIndex, numbering);
+    }).join('');
+  }
+
+  function updateAllMeta() {
+    var rowCards = fieldsContainer.querySelectorAll('[data-row-id]');
+    for (var i = 0; i < rowCards.length; i += 1) {
+      var card = rowCards[i];
+      var row = findRow(card.getAttribute('data-row-id'));
+      var meta = card.querySelector('[data-role="meta"]');
+      if (row && meta) meta.textContent = rowMetaText(row);
+    }
+    var fieldCards = fieldsContainer.querySelectorAll('[data-field-id]');
+    for (var k = 0; k < fieldCards.length; k += 1) {
+      var fcard = fieldCards[k];
+      var field = findField(fcard.getAttribute('data-field-id'));
+      var fmeta = fcard.querySelector('[data-role="field-meta"]');
+      if (field && fmeta) fmeta.textContent = fieldMetaText(field);
+    }
+  }
+
+  function updateNumberBadges() {
+    var numbering = computeNumbering();
+    var showNumbers = state.settings.showNumbers;
+    var items = fieldsContainer.querySelectorAll('[data-fuse-id]');
+    for (var i = 0; i < items.length; i += 1) {
+      var item = items[i];
+      var fuseId = item.getAttribute('data-fuse-id');
+      var badge = item.querySelector('[data-role="num"]');
+      if (badge) {
+        badge.textContent = numberLabelFor(numbering, fuseId);
+        badge.hidden = !showNumbers;
+      }
+    }
+  }
+  function focusFuseField(rowId, fuseId, field) {
+    var sel = '[data-row-id="' + rowId + '"] [data-fuse-id="' + fuseId + '"] [data-field="' + field + '"]';
+    var el = fieldsContainer.querySelector(sel);
+    if (el) el.focus();
+  }
+  function focusFuseAction(rowId, fuseId, action) {
+    var sel = '[data-row-id="' + rowId + '"] [data-fuse-id="' + fuseId + '"] button[data-action="' + action + '"]';
+    var el = fieldsContainer.querySelector(sel);
+    if (el && !el.disabled) { el.focus(); return true; }
+    return false;
+  }
+  function focusRowName(rowId) {
+    var el = fieldsContainer.querySelector('[data-row-id="' + rowId + '"] input[data-field="text"]');
+    if (el) { el.focus(); el.scrollIntoView({ block: 'nearest' }); }
+  }
+  function updateFieldMetaFor(fieldId) {
+    var card = fieldsContainer.querySelector('[data-field-id="' + fieldId + '"]');
+    var field = findField(fieldId);
+    if (!card || !field) return;
+    var meta = card.querySelector('[data-role="field-meta"]');
+    if (meta) meta.textContent = fieldMetaText(field);
+  }
+
+  fieldsContainer.addEventListener('input', function (event) {
+    var target = event.target;
+    if (!target || !target.getAttribute) return;
+    var dataField = target.getAttribute('data-field');
+    if (!dataField) return;
+    var fieldCard = target.closest('[data-field-id]');
+    if (!fieldCard) return;
+
+    if (dataField === 'fieldName') {
+      var fieldObj = findField(fieldCard.getAttribute('data-field-id'));
+      if (!fieldObj) return;
+      fieldObj.name = target.value;
+      scheduleSave();
+      return;
+    }
+    var card = target.closest('[data-row-id]');
+    if (!card) return;
+    var row = findRow(card.getAttribute('data-row-id'));
+    if (!row) return;
+
+    if (dataField === 'rowName') {
+      row.name = target.value;
+      scheduleSave();
+      return;
+    }
+    var fuseEl = target.closest('[data-fuse-id]');
+    if (!fuseEl) return;
+    var fuse = row.fuses[findFuseIndex(row, fuseEl.getAttribute('data-fuse-id'))];
+    if (!fuse) return;
+    if (dataField === 'text') fuse.text = target.value;
+    else if (dataField === 'note') fuse.note = target.value;
+    else return;
+    renderPreview();
+    scheduleSave();
+  });
+
+  fieldsContainer.addEventListener('input', function (event) {
+    var target = event.target;
+    if (!target || !target.matches || !target.matches('input[data-field="autofillMaxTe"]')) return;
+    var card = target.closest('[data-row-id]');
+    if (!card) return;
+    var row = findRow(card.getAttribute('data-row-id'));
+    if (!row) return;
+    var raw = String(target.value).trim();
+    var maxTe = raw === '' ? 0 : Math.round(numOr(raw, 0));
+    if (!Number.isFinite(maxTe) || maxTe < 1 || maxTe > 200) return;
+    var desiredTe = maxTe;
+    if (row.autofillMaxTe === desiredTe && row.autofillTe) return;
+    row.autofillMaxTe = desiredTe;
+    row.autofillTe = true;
+    var previousCount = row.fuses.length;
+    applyRowAutofill(row);
+    if (row.fuses.length !== previousCount) {
+      renderRows();
+      var restored = fieldsContainer.querySelector('[data-row-id="' + row.id + '"] input[data-field="autofillMaxTe"]');
+      if (restored) {
+        restored.focus();
+        restored.value = String(desiredTe);
+      }
+    } else {
+      var infoEl = card.querySelector('[data-role="autofill-info"]');
+      if (infoEl) infoEl.textContent = rowAutofillText(rowAutofillInfo(row));
+      var metaEl = card.querySelector('[data-role="meta"]');
+      if (metaEl) metaEl.textContent = rowMetaText(row);
+      var fieldCardEl = target.closest('[data-field-id]');
+      if (fieldCardEl) updateFieldMetaFor(fieldCardEl.getAttribute('data-field-id'));
+    }
+    renderPreview();
+    scheduleSave();
+  });
+
+  fieldsContainer.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter') return;
+    var target = event.target;
+    if (!target || !target.matches || !target.matches('input[data-field="text"]')) return;
+    event.preventDefault();
+    var item = target.closest('[data-fuse-id]');
+    if (!item) return;
+    var noteInput = item.querySelector('input[data-field="note"]');
+    if (noteInput) noteInput.focus();
+  });
+
+  fieldsContainer.addEventListener('change', function (event) {
+    var target = event.target;
+    if (!target || !target.matches) return;
+    var card = target.closest('[data-row-id]');
+    if (!card) return;
+    var row = findRow(card.getAttribute('data-row-id'));
+    if (!row) return;
+    if (target.matches('select[data-field="width"]')) {
+      var fuseEl = target.closest('[data-fuse-id]');
+      if (!fuseEl) return;
+      var fuse = row.fuses[findFuseIndex(row, fuseEl.getAttribute('data-fuse-id'))];
+      if (!fuse) return;
+      fuse.width = clamp(Math.round(numOr(target.value, 1)), 1, 4);
+      applyRowAutofill(row);
+      renderRows();
+      var meta = card.querySelector('[data-role="meta"]');
+      if (meta) meta.textContent = rowMetaText(row);
+      var fieldCard = target.closest('[data-field-id]');
+      if (fieldCard) updateFieldMetaFor(fieldCard.getAttribute('data-field-id'));
+      renderPreview();
+      scheduleSave();
+      return;
+    }
+    if (target.matches('input[data-field="autofillTe"]')) {
+      row.autofillTe = target.checked;
+      if (row.autofillTe && !(row.autofillMaxTe > 0)) row.autofillMaxTe = DEFAULT_AUTOFILL_TE;
+      applyRowAutofill(row);
+      renderRows();
+      var fieldCard2 = target.closest('[data-field-id]');
+      if (fieldCard2) updateFieldMetaFor(fieldCard2.getAttribute('data-field-id'));
+      renderPreview();
+      scheduleSave();
+      return;
+    }
+    if (target.matches('input[data-field="autofillMaxTe"]')) {
+      var maxTe = Math.round(numOr(target.value, row.autofillMaxTe > 0 ? row.autofillMaxTe : DEFAULT_AUTOFILL_TE));
+      if (!(maxTe >= 1)) maxTe = row.autofillMaxTe > 0 ? row.autofillMaxTe : DEFAULT_AUTOFILL_TE;
+      row.autofillMaxTe = clamp(maxTe, 1, 200);
+      row.autofillTe = true;
+      applyRowAutofill(row);
+      renderRows();
+      var fieldCard3 = target.closest('[data-field-id]');
+      if (fieldCard3) updateFieldMetaFor(fieldCard3.getAttribute('data-field-id'));
+      renderPreview();
+      scheduleSave();
+      return;
+    }
+  });
+
+  /* ---------- Row drag & drop (reorder + move between fields) ---------- */
+  var rowDragState = null;
+
+  function clearRowDragIndicators() {
+    var marked = fieldsContainer.querySelectorAll('.drag-before, .drag-after, .drag-over-end');
+    for (var i = 0; i < marked.length; i += 1) {
+      marked[i].classList.remove('drag-before', 'drag-after', 'drag-over-end');
+    }
+  }
+
+  function endRowDrag() {
+    clearRowDragIndicators();
+    if (rowDragState && rowDragState.card) rowDragState.card.classList.remove('dragging');
+    rowDragState = null;
+  }
+
+  function computeRowDropTarget(event) {
+    var fieldCard = event.target && event.target.closest ? event.target.closest('[data-field-id]') : null;
+    if (!fieldCard) return null;
+    var fieldId = fieldCard.getAttribute('data-field-id');
+    var rowsWrap = fieldCard.querySelector('.field-rows');
+    if (!rowsWrap) return null;
+    var cards = [];
+    for (var i = 0; i < rowsWrap.children.length; i += 1) {
+      if (rowsWrap.children[i].classList.contains('row-card')) cards.push(rowsWrap.children[i]);
+    }
+    var targetIndex = cards.length;
+    var targetCard = null;
+    for (var c = 0; c < cards.length; c += 1) {
+      var rect = cards[c].getBoundingClientRect();
+      if (event.clientY < rect.top + rect.height / 2) {
+        targetIndex = c;
+        targetCard = cards[c];
+        break;
+      }
+    }
+    return { fieldId: fieldId, rowsWrap: rowsWrap, targetIndex: targetIndex, targetCard: targetCard };
+  }
+
+  fieldsContainer.addEventListener('dragstart', function (event) {
+    var handle = event.target && event.target.closest ? event.target.closest('[data-role="row-drag"]') : null;
+    if (!handle) return;
+    var card = handle.closest('[data-row-id]');
+    if (!card) return;
+    var rowId = card.getAttribute('data-row-id');
+    if (!findRowLocation(rowId)) return;
+    rowDragState = { rowId: rowId, card: card, targetFieldId: null, targetIndex: 0 };
+    card.classList.add('dragging');
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', rowId);
+    }
+  });
+
+  fieldsContainer.addEventListener('dragover', function (event) {
+    if (!rowDragState) return;
+    var drop = computeRowDropTarget(event);
+    if (!drop) {
+      clearRowDragIndicators();
+      rowDragState.targetFieldId = null;
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    clearRowDragIndicators();
+    if (drop.targetCard) {
+      drop.targetCard.classList.add('drag-before');
+    } else {
+      drop.rowsWrap.classList.add('drag-over-end');
+    }
+    rowDragState.targetFieldId = drop.fieldId;
+    rowDragState.targetIndex = drop.targetIndex;
+  });
+
+  fieldsContainer.addEventListener('dragleave', function (event) {
+    if (!rowDragState) return;
+    var related = event.relatedTarget;
+    if (related && fieldsContainer.contains(related)) return;
+    clearRowDragIndicators();
+    rowDragState.targetFieldId = null;
+  });
+
+  fieldsContainer.addEventListener('drop', function (event) {
+    if (!rowDragState) return;
+    var drop = computeRowDropTarget(event);
+    if (!drop) {
+      endRowDrag();
+      return;
+    }
+    event.preventDefault();
+    var srcLoc = findRowLocation(rowDragState.rowId);
+    var targetField = findField(drop.fieldId);
+    if (!srcLoc || !targetField) {
+      endRowDrag();
+      return;
+    }
+    var row = srcLoc.row;
+    var sourceField = srcLoc.field;
+    var sourceIndex = srcLoc.rowIndex;
+    var targetIndex = drop.targetIndex;
+    sourceField.rows.splice(sourceIndex, 1);
+    if (sourceField === targetField && sourceIndex < targetIndex) targetIndex -= 1;
+    targetIndex = Math.max(0, Math.min(targetIndex, targetField.rows.length));
+    targetField.rows.splice(targetIndex, 0, row);
+    endRowDrag();
+    renderRows();
+    renderPreview();
+    scheduleSave();
+  });
+
+  fieldsContainer.addEventListener('dragend', function () {
+    endRowDrag();
+  });
+
+  fieldsContainer.addEventListener('click', function (event) {
+    var target = event.target;
+    if (!target || !target.closest) return;
+    var btn = target.closest('button[data-action]');
+    if (!btn || btn.disabled) return;
+    var action = btn.getAttribute('data-action');
+    var fieldCard = btn.closest('[data-field-id]');
+    if (!fieldCard) return;
+    var fieldObj = findField(fieldCard.getAttribute('data-field-id'));
+    if (!fieldObj) return;
+    var fieldIdx = state.fields.indexOf(fieldObj);
+
+    if (action === 'add-row') {
+      var newRow = makeRow('Reihe ' + (fieldObj.rows.length + 1), [makeFuse('', '', 1)]);
+      fieldObj.rows.push(newRow);
+      renderRows();
+      focusRowName(newRow.id);
+      renderPreview();
+      scheduleSave();
+      return;
+    }
+    if (action === 'copy-field') {
+      var copiedRows = fieldObj.rows.map(function (r) {
+        var copied = makeRow(r.name ? r.name + ' (Kopie)' : '', r.fuses.map(function (f) { return makeFuse(f.text, f.note, f.width, f.auto); }), { enabled: r.autofillTe === true, maxTe: r.autofillMaxTe || 0 });
+        applyRowAutofill(copied);
+        return copied;
+      });
+      var copiedField = makeField((fieldObj.name || 'Feld') + ' (Kopie)', copiedRows.length ? copiedRows : [makeRow('Reihe 1', [])]);
+      state.fields.splice(fieldIdx + 1, 0, copiedField);
+      renderRows();
+      renderPreview();
+      scheduleSave();
+      return;
+    }
+    if (action === 'move-field-up' || action === 'move-field-down') {
+      var targetIdx = action === 'move-field-up' ? fieldIdx - 1 : fieldIdx + 1;
+      if (targetIdx < 0 || targetIdx >= state.fields.length) return;
+      var tmpField = state.fields[fieldIdx];
+      state.fields[fieldIdx] = state.fields[targetIdx];
+      state.fields[targetIdx] = tmpField;
+      renderRows();
+      renderPreview();
+      scheduleSave();
+      return;
+    }
+    if (action === 'delete-field') {
+      var fieldHasContent = fieldObj.rows.some(function (r) {
+        return r.fuses.some(function (f) { return f.text.trim() || f.note.trim(); });
+      });
+      if (fieldHasContent && !window.confirm('Feld „' + (fieldObj.name || 'Unbenannt') + '“ mit ' + fieldObj.rows.length + ' Reihen löschen?')) return;
+      state.fields.splice(fieldIdx, 1);
+      if (!state.fields.length) state.fields.push(makeField('Feld 1', [makeRow('Reihe 1', [])]));
+      renderRows();
+      renderPreview();
+      scheduleSave();
+      return;
+    }
+
+    var card = btn.closest('[data-row-id]');
+    if (!card) return;
+    var row = findRow(card.getAttribute('data-row-id'));
+    if (!row) return;
+
+    if (action === 'add-fuse') {
+      var width = clamp(Math.round(numOr(btn.getAttribute('data-width'), 1)), 1, 4);
+      var newFuse = makeFuse('', '', width);
+      row.fuses.push(newFuse);
+      applyRowAutofill(row);
+      renderRows();
+      focusFuseField(row.id, newFuse.id, 'text');
+    } else if (action === 'delete-fuse') {
+      var fuseEl = btn.closest('[data-fuse-id]');
+      if (!fuseEl) return;
+      var idx = findFuseIndex(row, fuseEl.getAttribute('data-fuse-id'));
+      if (idx >= 0) row.fuses.splice(idx, 1);
+      applyRowAutofill(row);
+      renderRows();
+    } else if (action === 'move-up' || action === 'move-down') {
+      var item = btn.closest('[data-fuse-id]');
+      if (!item) return;
+      var fuseId = item.getAttribute('data-fuse-id');
+      var i = findFuseIndex(row, fuseId);
+      if (i < 0) return;
+      var targetRow = row;
+      var j = action === 'move-up' ? i - 1 : i + 1;
+      if (j >= 0 && j < row.fuses.length) {
+        var tmp = row.fuses[i];
+        row.fuses[i] = row.fuses[j];
+        row.fuses[j] = tmp;
+      } else {
+        var flatRows = allRows();
+        var flatIdx = -1;
+        for (var fi = 0; fi < flatRows.length; fi += 1) {
+          if (flatRows[fi].row === row) { flatIdx = fi; break; }
+        }
+        if (flatIdx < 0) return;
+        if (action === 'move-up' && i === 0 && flatIdx > 0) {
+          targetRow = flatRows[flatIdx - 1].row;
+          var moved = row.fuses.splice(i, 1)[0];
+          targetRow.fuses.push(moved);
+        } else if (action === 'move-down' && i === row.fuses.length - 1 && flatIdx < flatRows.length - 1) {
+          targetRow = flatRows[flatIdx + 1].row;
+          var movedDown = row.fuses.splice(i, 1)[0];
+          targetRow.fuses.unshift(movedDown);
+        } else {
+          return;
+        }
+      }
+      applyRowAutofill(row);
+      if (targetRow !== row) applyRowAutofill(targetRow);
+      renderRows();
+      if (!focusFuseAction(targetRow.id, fuseId, action)) {
+        focusFuseAction(targetRow.id, fuseId, action === 'move-up' ? 'move-down' : 'move-up');
+      }
+    } else if (action === 'copy-row') {
+      var rowIndexCopy = fieldObj.rows.indexOf(row);
+      var copiedFuses = row.fuses.map(function (f) { return makeFuse(f.text, f.note, f.width, f.auto); });
+      var copyName = (row.name || 'Reihe') + ' (Kopie)';
+      var copiedRow = makeRow(copyName, copiedFuses, { enabled: row.autofillTe === true, maxTe: row.autofillMaxTe || 0 });
+      applyRowAutofill(copiedRow);
+      fieldObj.rows.splice(rowIndexCopy + 1, 0, copiedRow);
+      renderRows();
+    } else if (action === 'delete-row') {
+      var hasContent = row.fuses.some(function (f) { return f.text.trim() || f.note.trim(); });
+      if (hasContent && !window.confirm('Reihe „' + (row.name || 'Unbenannt') + '“ mit ' + row.fuses.length + ' Sicherungen löschen?')) return;
+      var rowIndex = fieldObj.rows.indexOf(row);
+      fieldObj.rows.splice(rowIndex, 1);
+      if (!fieldObj.rows.length) fieldObj.rows.push(makeRow('Reihe 1', []));
+      renderRows();
+    } else {
+      return;
+    }
+    renderPreview();
+    scheduleSave();
+  });
+
+  document.getElementById('addFieldBtn').addEventListener('click', function () {
+    var newField = makeField('Feld ' + (state.fields.length + 1), [makeRow('Reihe 1', [makeFuse('', '', 1)])]);
+    state.fields.push(newField);
+    renderRows();
+    var sel = '[data-field-id="' + newField.id + '"] [data-row-id] [data-fuse-id] [data-field="text"]';
+    var input = fieldsContainer.querySelector(sel);
+    if (input) {
+      input.focus();
+      input.scrollIntoView({ block: 'nearest' });
+    }
+    renderPreview();
+    scheduleSave();
+  });
+
+  function applyView(view) {
+    ui.view = view === 'door' ? 'door' : 'strips';
+    var doorActive = ui.view === 'door';
+    viewStripsBtn.classList.toggle('active', !doorActive);
+    viewDoorBtn.classList.toggle('active', doorActive);
+    viewStripsBtn.setAttribute('aria-pressed', String(!doorActive));
+    viewDoorBtn.setAttribute('aria-pressed', String(doorActive));
+    syncViewSettings();
+    printTipEl.hidden = doorActive;
+    renderPreview();
+    previewScroll.scrollTop = 0;
+  }
+
+  function syncViewSettings() {
+    numberModeSelect.disabled = !state.settings.showNumbers;
+    numberModeSelect.closest('.field').style.opacity = state.settings.showNumbers ? '1' : '0.55';
+  }
+
+  viewStripsBtn.addEventListener('click', function () { applyView('strips'); });
+  viewDoorBtn.addEventListener('click', function () { applyView('door'); });
+
+  doorColsSelect.addEventListener('change', function () {
+    state.settings.doorCols = clamp(Math.round(numOr(doorColsSelect.value, 2)), 1, 3);
+    renderPreview();
+    scheduleSave();
+  });
+
+  doorTitleInput.addEventListener('input', function () {
+    state.settings.doorTitle = doorTitleInput.value;
+    renderPreview();
+    scheduleSave();
+  });
+
+  Object.keys(doorColumnInputs).forEach(function (key) {
+    var input = doorColumnInputs[key];
+    if (!input) return;
+    input.addEventListener('change', function () {
+      var next = {
+        num: state.settings.doorColumns.num,
+        row: state.settings.doorColumns.row,
+        label: state.settings.doorColumns.label,
+        note: state.settings.doorColumns.note
+      };
+      next[key] = input.checked;
+      var visibleCount = Object.keys(next).filter(function (k) { return next[k]; }).length;
+      if (visibleCount === 0) {
+        next[key] = true;
+        input.checked = true;
+        return;
+      }
+      state.settings.doorColumns = next;
+      renderPreview();
+      scheduleSave();
+    });
+  });
+
+  /* ---------- Settings controls ---------- */
+  function syncSettingsUI() {
+    labelHeightInput.value = inputNum(state.settings.labelHeightMm);
+    teWidthInput.value = inputNum(state.settings.teMm);
+    orientationSelect.value = state.settings.orientation;
+    marginInput.value = inputNum(state.settings.marginMm);
+    gapInput.value = inputNum(state.settings.gapMm);
+    calibrationInput.checked = state.settings.calibration;
+    showNumbersInput.checked = state.settings.showNumbers;
+    numberModeSelect.value = state.settings.numberMode;
+    doorColsSelect.value = String(state.settings.doorCols);
+    doorTitleInput.value = state.settings.doorTitle;
+    Object.keys(doorColumnInputs).forEach(function (key) {
+      var input = doorColumnInputs[key];
+      if (!input) return;
+      input.checked = state.settings.doorColumns[key] !== false;
+      if (key === 'num') input.disabled = !state.settings.showNumbers;
+    });
+    syncHeightPresets();
+    syncViewSettings();
+  }
+
+  function syncHeightPresets() {
+    var buttons = heightPresets.querySelectorAll('[data-preset]');
+    for (var i = 0; i < buttons.length; i += 1) {
+      var preset = parseFloat(buttons[i].getAttribute('data-preset'));
+      buttons[i].classList.toggle('active', Math.abs(preset - state.settings.labelHeightMm) < 0.001);
+    }
+  }
+
+  function bindNumberSetting(input, key, onAfter) {
+    var limits = LIMITS[key];
+    input.addEventListener('input', function () {
+      var v = parseFloat(String(input.value).replace(',', '.'));
+      if (Number.isFinite(v) && v >= limits[0] && v <= limits[1]) {
+        state.settings[key] = v;
+        if (onAfter) onAfter();
+        renderPreview();
+        scheduleSave();
+      }
+    });
+    input.addEventListener('change', function () {
+      var v = parseFloat(String(input.value).replace(',', '.'));
+      if (!Number.isFinite(v)) v = state.settings[key];
+      v = clamp(v, limits[0], limits[1]);
+      state.settings[key] = v;
+      input.value = inputNum(v);
+      if (onAfter) onAfter();
+      renderPreview();
+      scheduleSave();
+    });
+  }
+
+  bindNumberSetting(labelHeightInput, 'labelHeightMm', syncHeightPresets);
+  bindNumberSetting(teWidthInput, 'teMm', updateAllMeta);
+  bindNumberSetting(marginInput, 'marginMm');
+  bindNumberSetting(gapInput, 'gapMm');
+
+  heightPresets.addEventListener('click', function (event) {
+    var btn = event.target && event.target.closest ? event.target.closest('[data-preset]') : null;
+    if (!btn) return;
+    var preset = parseFloat(btn.getAttribute('data-preset'));
+    if (!Number.isFinite(preset)) return;
+    state.settings.labelHeightMm = preset;
+    labelHeightInput.value = inputNum(preset);
+    syncHeightPresets();
+    renderPreview();
+    scheduleSave();
+  });
+
+  orientationSelect.addEventListener('change', function () {
+    state.settings.orientation = orientationSelect.value === 'portrait' ? 'portrait' : 'landscape';
+    renderPreview();
+    scheduleSave();
+  });
+
+  calibrationInput.addEventListener('change', function () {
+    state.settings.calibration = calibrationInput.checked;
+    renderPreview();
+    scheduleSave();
+  });
+
+  showNumbersInput.addEventListener('change', function () {
+    state.settings.showNumbers = showNumbersInput.checked;
+    if (doorColumnInputs.num) doorColumnInputs.num.disabled = !state.settings.showNumbers;
+    syncViewSettings();
+    updateNumberBadges();
+    renderPreview();
+    scheduleSave();
+  });
+
+  numberModeSelect.addEventListener('change', function () {
+    var val = numberModeSelect.value;
+    state.settings.numberMode = ['fieldRow', 'field', 'row', 'continuous'].indexOf(val) >= 0 ? val : 'fieldRow';
+    updateNumberBadges();
+    renderPreview();
+    scheduleSave();
+  });
+
+  /* ---------- Example / clear ---------- */
+  document.getElementById('loadExampleBtn').addEventListener('click', function () {
+    if (!window.confirm('Beispiel laden und die aktuellen Eingaben ersetzen?')) return;
+    state = defaultState();
+    syncSettingsUI();
+    renderRows();
+    renderPreview();
+    saveNow();
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', function () {
+    if (!window.confirm('Alle Felder, Reihen und Beschriftungen löschen?')) return;
+    state = {
+      settings: state.settings,
+      fields: [makeField('Feld 1', [makeRow('Reihe 1', [])])]
+    };
+    renderRows();
+    renderPreview();
+    saveNow();
+  });
+
+  /* ---------- Print / PDF ---------- */
+  document.getElementById('printBtn').addEventListener('click', function () {
+    currentLayout = ui.view === 'door' ? computeDoorLayout(computeNumbering()) : computeLayout();
+    updatePageStyle(currentLayout);
+    window.print();
+  });
+
+  /* ---------- Start ---------- */
+  syncSettingsUI();
+  renderRows();
+  applyView(ui.view);
+})();
+</script>
+</body>
+</html>
