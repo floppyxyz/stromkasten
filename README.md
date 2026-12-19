@@ -25,6 +25,7 @@ Alle Eingaben werden ausschließlich im `localStorage` des Browsers gespeichert.
 - **Reihen auffüllen**: Optional füllt eine Reihe fehlende Teilungseinheiten automatisch mit leeren 1-TE-Feldern auf (Standard 12 TE, pro Reihe anpassbar).
 - **Bearbeiten**: Reihen kopieren, Felder kopieren, Sicherungen per ↑/↓ (auch feldübergreifend) verschieben, **Reihen per Drag & Drop** umsortieren oder in ein anderes Feld ziehen.
 - **Türliste / Stromkreisverzeichnis**: A4 hoch, nach Feldern gruppiert (eine Tabelle pro Feld), Spalten (Nr., Reihe, Beschriftung, Zusatz) frei wählbar, 1–3 Spalten, automatische Folgeseiten, 100-mm-Eichlinie.
+- **Oberfläche**: Einklappbare Sidebar-Bereiche (Akkordeon), auf dem Desktop in der Breite verstellbarer Editor, Vorschau mit **Einpassen** und **Original** (100 %), 100-mm-Eichlinie.
 - **Druck / PDF**: Über den Browser-Druckdialog „Als PDF speichern“ oder einen Drucker wählen, Skalierung **100 %**, Ränder **Keine**, Kopf-/Fußzeilen aus. Die 100-mm-Eichlinie auf jeder Seite dient zum Nachmessen.
 - **Projekte**: Mehrere Sicherungskästen als separate Projekte verwalten (Auswahl, Umbenennen, Neu, Kopieren, Löschen).
 - **JSON Import/Export**: Einzelne Projekte als JSON exportieren und wieder importieren (auch zum Sichern/Teilen).
