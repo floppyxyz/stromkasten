@@ -26,11 +26,17 @@ Alle Eingaben werden ausschließlich im `localStorage` des Browsers gespeichert.
 - **Bearbeiten**: Reihen kopieren, Felder kopieren, Sicherungen per ↑/↓ (auch feldübergreifend) verschieben, **Reihen per Drag & Drop** umsortieren oder in ein anderes Feld ziehen.
 - **Türliste / Stromkreisverzeichnis**: A4 hoch, nach Feldern gruppiert (eine Tabelle pro Feld), Spalten (Nr., Reihe, Beschriftung, Zusatz) frei wählbar, 1–3 Spalten, automatische Folgeseiten, 100-mm-Eichlinie.
 - **Druck / PDF**: Über den Browser-Druckdialog „Als PDF speichern“ oder einen Drucker wählen, Skalierung **100 %**, Ränder **Keine**, Kopf-/Fußzeilen aus. Die 100-mm-Eichlinie auf jeder Seite dient zum Nachmessen.
-- **Lokale Speicherung**: Der Stand bleibt im Browser erhalten und ist rückwärtskompatibel zu älteren gespeicherten Ständen.
+- **Projekte**: Mehrere Sicherungskästen als separate Projekte verwalten (Auswahl, Umbenennen, Neu, Kopieren, Löschen).
+- **JSON Import/Export**: Einzelne Projekte als JSON exportieren und wieder importieren (auch zum Sichern/Teilen).
+- **Lokale Speicherung**: Alle Projekte bleiben im Browser erhalten und sind rückwärtskompatibel zu älteren gespeicherten Ständen.
 
 ## Druckhinweis
 
 Im Druckdialog unbedingt **Skalierung 100 %**, **Ränder „Keine“** und **Kopf-/Fußzeilen aus** einstellen. Die 100-mm-Eichlinie muss nach dem Druck exakt 100 mm lang sein; dann stimmen auch alle TE-Breiten.
+
+## Quellcode
+
+Repository: https://github.com/floppyxyz/stromkasten
 
 ## Entwicklung
 

@@ -42,6 +42,13 @@
   .brand { padding: 18px 20px 14px; border-bottom: 1px solid var(--line); }
   .brand h1 { margin: 0 0 4px; font-size: 18px; letter-spacing: -0.01em; }
   .brand p { margin: 0; color: var(--muted); font-size: 13px; }
+  .brand-link { display: inline-block; margin-top: 8px; font-size: 12px; color: var(--accent); text-decoration: none; }
+  .brand-link:hover { text-decoration: underline; }
+  .brand-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+  .project-actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .project-actions .btn { flex: 1 1 calc(33.333% - 5px); padding: 5px 4px; font-size: 11.5px; }
+  .project-msg { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+  .project-msg.error { color: var(--danger); }
   .controls { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 28px; }
   .panel { margin-bottom: 24px; }
   .panel:last-child { margin-bottom: 0; }
@@ -640,9 +647,33 @@
     <header class="brand">
       <h1>Sicherungskasten</h1>
       <p>Beschriftungen im Originalmaß – passend für jede Sicherungsbreite.</p>
+      <a class="brand-link" href="https://github.com/floppyxyz/stromkasten" target="_blank" rel="noopener">Quellcode auf GitHub ↗</a>
     </header>
 
     <div class="controls">
+      <section class="panel" aria-labelledby="project-title">
+        <h2 id="project-title">Projekt</h2>
+        <div class="field-grid">
+          <label class="field field-full">
+            <span>Projekt auswählen</span>
+            <select id="projectSelect"></select>
+          </label>
+          <label class="field field-full">
+            <span>Projektname</span>
+            <input id="projectName" type="text" maxlength="60" autocomplete="off" placeholder="Projektname">
+          </label>
+        </div>
+        <div class="project-actions">
+          <button type="button" class="btn small" id="newProjectBtn" title="Neues leeres Projekt anlegen">+ Neu</button>
+          <button type="button" class="btn small" id="dupProjectBtn" title="Aktuelles Projekt kopieren">Kopieren</button>
+          <button type="button" class="btn small danger-text" id="deleteProjectBtn" title="Aktuelles Projekt löschen">Löschen</button>
+          <button type="button" class="btn small" id="exportProjectBtn" title="Aktuelles Projekt als JSON exportieren">Export</button>
+          <button type="button" class="btn small" id="importProjectBtn" title="Projekt aus JSON-Datei importieren">Import</button>
+        </div>
+        <input type="file" id="projectFileInput" accept=".json,application/json" hidden>
+        <p class="project-msg" id="projectMsg" role="status" hidden></p>
+      </section>
+
       <section class="panel" aria-labelledby="mass-title">
         <h2 id="mass-title">Maße</h2>
         <div class="field-grid">
@@ -777,6 +808,8 @@
   var PX_PER_MM = 96 / 25.4;
   var FONT_STACK = 'Arial, Helvetica, "Liberation Sans", sans-serif';
   var STORE_KEY = 'stromkasten-beschriftung-v1';
+  var PROJECTS_KEY = 'stromkasten-projects-v1';
+  var DEFAULT_PROJECT_NAME = 'Mein Kasten';
   var PAD_X_MM = 1.1;
   var CALIBRATION_RESERVE_MM = 6;
 
@@ -1090,15 +1123,65 @@
     return -1;
   }
 
-  function loadState() {
+  function deepClone(v) {
+    return JSON.parse(JSON.stringify(v));
+  }
+  function sanitizeProject(src, fallbackName, forceNewId) {
+    var source = src && typeof src === 'object' ? src : {};
+    var stateSrc = source.state && typeof source.state === 'object' ? source.state : source;
+    var clean = sanitizeState(stateSrc);
+    var name = typeof source.name === 'string' && source.name.trim() ? source.name.trim().slice(0, 60) : fallbackName;
+    var id = !forceNewId && typeof source.id === 'string' && source.id ? source.id : uid();
+    return { id: id, name: name, settings: clean.settings, fields: clean.fields };
+  }
+  function projectToState(project) {
+    return { settings: project.settings, fields: project.fields };
+  }
+  function getActiveProject() {
+    for (var i = 0; i < projects.length; i += 1) {
+      if (projects[i].id === activeProjectId) return projects[i];
+    }
+    return projects[0] || null;
+  }
+  function loadProjectsStore() {
+    try {
+      var raw = localStorage.getItem(PROJECTS_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.projects) || !parsed.projects.length) return null;
+      var list = [];
+      parsed.projects.forEach(function (p, idx) {
+        if (!p || typeof p !== 'object') return;
+        list.push(sanitizeProject(p, 'Projekt ' + (idx + 1), false));
+      });
+      if (!list.length) return null;
+      var activeId = parsed.activeId;
+      var activeExists = list.some(function (p) { return p.id === activeId; });
+      return { projects: list, activeId: activeExists ? activeId : list[0].id };
+    } catch (err) { return null; }
+  }
+  var projects = [];
+  var activeProjectId = null;
+  function loadInitialState() {
+    var stored = loadProjectsStore();
+    if (stored) {
+      projects = stored.projects;
+      activeProjectId = stored.activeId;
+      return projectToState(getActiveProject());
+    }
+    var legacyState = null;
     try {
       var raw = localStorage.getItem(STORE_KEY);
-      if (raw) return sanitizeState(JSON.parse(raw));
-    } catch (err) { /* storage unavailable or corrupt: fall back to example */ }
-    return defaultState();
+      if (raw) legacyState = sanitizeState(JSON.parse(raw));
+    } catch (err) { /* corrupt legacy state: fall back to example */ }
+    var initial = legacyState || defaultState();
+    var project = { id: uid(), name: DEFAULT_PROJECT_NAME, settings: initial.settings, fields: initial.fields };
+    projects = [project];
+    activeProjectId = project.id;
+    return projectToState(project);
   }
 
-  var state = loadState();
+  var state = loadInitialState();
   var ui = { zoomMode: 'fit', manualScale: 1, currentScale: 1, view: 'strips' };
   var currentLayout = null;
   var saveTimer = null;
@@ -1134,8 +1217,20 @@
     return entry ? entry.label : '';
   }
 
+  function syncActiveProject() {
+    var active = getActiveProject();
+    if (!active) return;
+    active.settings = state.settings;
+    active.fields = state.fields;
+  }
   function saveNow() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (err) { /* ignore */ }
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    syncActiveProject();
+    try {
+      localStorage.setItem(PROJECTS_KEY, JSON.stringify({ version: 1, activeId: activeProjectId, projects: projects }));
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    } catch (err) { /* ignore */ }
   }
   function scheduleSave() {
     clearTimeout(saveTimer);
@@ -1171,6 +1266,10 @@
   var viewStripsBtn = document.getElementById('viewStripsBtn');
   var viewDoorBtn = document.getElementById('viewDoorBtn');
   var printTipEl = document.getElementById('printTip');
+  var projectSelect = document.getElementById('projectSelect');
+  var projectNameInput = document.getElementById('projectName');
+  var projectMsgEl = document.getElementById('projectMsg');
+  var projectFileInput = document.getElementById('projectFileInput');
 
   /* ---------- Text fitting (canvas measurement, millimetre output) ---------- */
   var measureCanvas = document.createElement('canvas');
@@ -2534,6 +2633,202 @@
     scheduleSave();
   });
 
+  /* ---------- Projects ---------- */
+  function setProjectMessage(text, isError) {
+    if (!text) {
+      projectMsgEl.hidden = true;
+      projectMsgEl.textContent = '';
+      projectMsgEl.classList.remove('error');
+      return;
+    }
+    projectMsgEl.hidden = false;
+    projectMsgEl.textContent = text;
+    projectMsgEl.classList.toggle('error', isError === true);
+  }
+
+  function renderProjectUI() {
+    projectSelect.innerHTML = projects.map(function (p) {
+      return '<option value="' + escAttr(p.id) + '"' + (p.id === activeProjectId ? ' selected' : '') + '>' + escAttr(p.name) + '</option>';
+    }).join('');
+    var active = getActiveProject();
+    projectNameInput.value = active ? active.name : '';
+    document.getElementById('deleteProjectBtn').disabled = projects.length <= 1;
+  }
+
+  function activateProject(id) {
+    saveNow();
+    var target = null;
+    for (var i = 0; i < projects.length; i += 1) {
+      if (projects[i].id === id) { target = projects[i]; break; }
+    }
+    if (!target) return;
+    activeProjectId = target.id;
+    state = projectToState(target);
+    syncSettingsUI();
+    renderRows();
+    renderPreview();
+    renderProjectUI();
+    saveNow();
+  }
+
+  function uniqueProjectName(base) {
+    var name = base;
+    var counter = 2;
+    var existing = {};
+    projects.forEach(function (p) { existing[p.name] = true; });
+    while (existing[name]) {
+      name = base + ' ' + counter;
+      counter += 1;
+    }
+    return name;
+  }
+
+  projectSelect.addEventListener('change', function () {
+    activateProject(projectSelect.value);
+    setProjectMessage('', false);
+  });
+
+  projectNameInput.addEventListener('input', function () {
+    var active = getActiveProject();
+    if (!active) return;
+    active.name = projectNameInput.value.trim().slice(0, 60) || active.name;
+    var option = projectSelect.querySelector('option[value="' + active.id + '"]');
+    if (option) option.textContent = active.name;
+    scheduleSave();
+  });
+
+  document.getElementById('newProjectBtn').addEventListener('click', function () {
+    saveNow();
+    var fresh = defaultState();
+    var name = uniqueProjectName('Neues Projekt');
+    var project = { id: uid(), name: name, settings: fresh.settings, fields: fresh.fields };
+    projects.push(project);
+    activeProjectId = project.id;
+    state = projectToState(project);
+    syncSettingsUI();
+    renderRows();
+    renderPreview();
+    renderProjectUI();
+    saveNow();
+    setProjectMessage('Neues Projekt „' + project.name + '“ angelegt.', false);
+  });
+
+  document.getElementById('dupProjectBtn').addEventListener('click', function () {
+    saveNow();
+    var active = getActiveProject();
+    if (!active) return;
+    var copy = sanitizeProject({
+      name: uniqueProjectName(active.name + ' (Kopie)'),
+      settings: deepClone(active.settings),
+      fields: deepClone(active.fields)
+    }, 'Kopie', true);
+    projects.push(copy);
+    activeProjectId = copy.id;
+    state = projectToState(copy);
+    syncSettingsUI();
+    renderRows();
+    renderPreview();
+    renderProjectUI();
+    saveNow();
+    setProjectMessage('Projekt als „' + copy.name + '“ kopiert.', false);
+  });
+
+  document.getElementById('deleteProjectBtn').addEventListener('click', function () {
+    if (projects.length <= 1) return;
+    var active = getActiveProject();
+    if (!active) return;
+    if (!window.confirm('Projekt „' + active.name + '“ wirklich löschen?')) return;
+    var idx = projects.indexOf(active);
+    projects.splice(idx, 1);
+    activeProjectId = projects[Math.max(0, idx - 1)].id;
+    state = projectToState(getActiveProject());
+    syncSettingsUI();
+    renderRows();
+    renderPreview();
+    renderProjectUI();
+    saveNow();
+    setProjectMessage('Projekt „' + active.name + '“ gelöscht.', false);
+  });
+
+  function projectExportPayload() {
+    syncActiveProject();
+    return {
+      format: 'stromkasten-project',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      name: getActiveProject().name,
+      settings: state.settings,
+      fields: state.fields
+    };
+  }
+  function slugifyFilePart(text) {
+    return String(text || 'projekt').toLowerCase()
+      .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'projekt';
+  }
+
+  document.getElementById('exportProjectBtn').addEventListener('click', function () {
+    var payload = projectExportPayload();
+    var json = JSON.stringify(payload, null, 2);
+    var blob = new Blob([json], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = 'sicherungskasten-' + slugifyFilePart(payload.name) + '.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    setProjectMessage('Projekt als JSON exportiert.', false);
+  });
+
+  document.getElementById('importProjectBtn').addEventListener('click', function () {
+    projectFileInput.value = '';
+    projectFileInput.click();
+  });
+
+  projectFileInput.addEventListener('change', function () {
+    var file = projectFileInput.files && projectFileInput.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onerror = function () { setProjectMessage('Datei konnte nicht gelesen werden.', true); };
+    reader.onload = function () {
+      try {
+        var parsed = JSON.parse(String(reader.result || ''));
+        var imported = [];
+        if (parsed && parsed.format === 'stromkasten-project' && parsed.fields) {
+          imported.push(sanitizeProject(parsed, file.name.replace(/\.json$/i, ''), true));
+        } else if (parsed && parsed.version === 1 && Array.isArray(parsed.projects)) {
+          parsed.projects.forEach(function (p, idx) {
+            imported.push(sanitizeProject(p, 'Import ' + (idx + 1), true));
+          });
+        } else if (parsed && (Array.isArray(parsed.fields) || Array.isArray(parsed.rows))) {
+          imported.push(sanitizeProject({ name: parsed.name, settings: parsed.settings, fields: parsed.fields, rows: parsed.rows }, file.name.replace(/\.json$/i, ''), true));
+        } else {
+          throw new Error('format');
+        }
+        if (!imported.length) throw new Error('empty');
+        saveNow();
+        imported.forEach(function (p) {
+          p.name = uniqueProjectName(p.name);
+          projects.push(p);
+        });
+        var last = imported[imported.length - 1];
+        activeProjectId = last.id;
+        state = projectToState(last);
+        syncSettingsUI();
+        renderRows();
+        renderPreview();
+        renderProjectUI();
+        saveNow();
+        setProjectMessage(imported.length === 1 ? 'Projekt „' + last.name + '“ importiert.' : imported.length + ' Projekte importiert.', false);
+      } catch (err) {
+        setProjectMessage('Import fehlgeschlagen: Keine gültige Projekt-JSON-Datei.', true);
+      }
+    };
+    reader.readAsText(file);
+  });
+
   /* ---------- Example / clear ---------- */
   document.getElementById('loadExampleBtn').addEventListener('click', function () {
     if (!window.confirm('Beispiel laden und die aktuellen Eingaben ersetzen?')) return;
@@ -2563,9 +2858,11 @@
   });
 
   /* ---------- Start ---------- */
+  renderProjectUI();
   syncSettingsUI();
   renderRows();
   applyView(ui.view);
+  saveNow();
 })();
 </script>
 </body>
