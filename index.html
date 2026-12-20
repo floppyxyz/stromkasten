@@ -279,6 +279,20 @@
   }
   .fuse-num[hidden] { display: none; }
   .row-copy-btn { flex: none; padding: 4px 7px; font-size: 11.5px; }
+  .row-toggle { width: 24px; height: 26px; }
+  .row-toggle::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-right: 1.6px solid var(--muted);
+    border-bottom: 1.6px solid var(--muted);
+    transform: rotate(45deg);
+    transition: transform 0.15s ease;
+  }
+  .row-card.collapsed .row-toggle::before { transform: rotate(-45deg); }
+  .row-card.collapsed .row-head { margin-bottom: 2px; }
+  .row-card.collapsed .row-meta-line { margin-bottom: 0; }
+  .row-body[hidden] { display: none; }
   .row-index {
     flex: none;
     padding: 2px 5px;
@@ -593,6 +607,8 @@
     text-overflow: ellipsis;
     vertical-align: middle;
   }
+  .door-table td.door-row-alt { background: #f2f4f7; }
+  .door-table td.door-row-start { border-top: 0.35mm solid #6b7280; }
   .door-table .door-num { font-weight: 700; }
   .door-table .door-empty { color: #777; }
   .door-table .door-col-num,
@@ -924,7 +940,7 @@
     };
   }
   var DEFAULT_AUTOFILL_TE = 12;
-  function makeRow(name, fuses, autofill) {
+  function makeRow(name, fuses, autofill, collapsed) {
     var enabled = autofill && autofill.enabled === true;
     var maxTe = autofill && Number.isFinite(autofill.maxTe) && autofill.maxTe > 0
       ? clamp(Math.round(autofill.maxTe), 1, 200)
@@ -934,7 +950,8 @@
       name: name || 'Neue Reihe',
       fuses: Array.isArray(fuses) ? fuses : [],
       autofillTe: enabled,
-      autofillMaxTe: maxTe
+      autofillMaxTe: maxTe,
+      collapsed: collapsed === true
     };
   }
   function rowAutofillInfo(row) {
@@ -1100,7 +1117,8 @@
         autofillTe: r.autofillTe === true,
         autofillMaxTe: r.autofillTe === true
           ? clamp(Math.round(numOr(r.autofillMaxTe, DEFAULT_AUTOFILL_TE)) || DEFAULT_AUTOFILL_TE, 1, 200)
-          : clamp(Math.round(numOr(r.autofillMaxTe, 0)), 0, 200)
+          : clamp(Math.round(numOr(r.autofillMaxTe, 0)), 0, 200),
+        collapsed: r.collapsed === true
       });
     });
     return rows;
@@ -1788,6 +1806,8 @@
       var tr = makeEl('tr', '');
       for (var c = 0; c < block.layoutCols; c += 1) {
         var entry = block.entries[c * block.perCol + r];
+        var prevEntry = r > 0 ? block.entries[c * block.perCol + r - 1] : null;
+        var startsRow = !!(entry && prevEntry && (entry.fieldIndex !== prevEntry.fieldIndex || entry.rowIndex !== prevEntry.rowIndex));
         visibleCols.forEach(function (spec) {
           var td = makeEl('td', spec.cls);
           if (!entry) {
@@ -1795,6 +1815,8 @@
             tr.appendChild(td);
             return;
           }
+          if (startsRow) td.classList.add('door-row-start');
+          if (entry.rowIndex % 2 === 0) td.classList.add('door-row-alt');
           if (spec.key === 'num') {
             td.classList.add('door-num');
             td.textContent = entry.number !== null ? String(entry.number) : '';
@@ -2144,15 +2166,20 @@
       '</div>';
     }).join('');
 
-    return '<div class="row-card" data-row-id="' + row.id + '">' +
+    var collapsed = row.collapsed === true;
+    var toggleLabel = collapsed ? 'Reihe ausklappen' : 'Reihe einklappen';
+    var bodyId = 'row-body-' + row.id;
+    return '<div class="row-card' + (collapsed ? ' collapsed' : '') + '" data-row-id="' + row.id + '">' +
       '<div class="row-head">' +
         '<span class="row-drag-handle" draggable="true" data-role="row-drag" title="Reihe ziehen – auch in ein anderes Feld" aria-label="Reihe verschieben">⋮⋮</span>' +
         '<span class="row-index" title="Feld.Reihe">' + (fieldIndex + 1) + '.' + (rowIndex + 1) + '</span>' +
+        '<button type="button" class="icon-btn row-toggle" data-action="toggle-row" aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-controls="' + bodyId + '" title="' + toggleLabel + '" aria-label="' + toggleLabel + '"></button>' +
         '<input class="row-name" data-field="rowName" value="' + escAttr(row.name) + '" placeholder="Reihe ' + (rowIndex + 1) + '" aria-label="Reihenname">' +
         '<button type="button" class="btn small row-copy-btn" data-action="copy-row" title="Reihe direkt darunter kopieren">Kopieren</button>' +
         '<button type="button" class="icon-btn danger" data-action="delete-row" title="Reihe löschen" aria-label="Reihe löschen">×</button>' +
       '</div>' +
       '<div class="row-meta-line"><span class="row-meta" data-role="meta">' + rowMetaText(row) + '</span></div>' +
+      '<div class="row-body" id="' + bodyId + '"' + (collapsed ? ' hidden' : '') + '>' +
       autofillHtml +
       '<div class="fuse-list">' + fusesHtml + '</div>' +
       (row.fuses.length === 0 ? '<p class="empty-row">Noch keine Sicherungen – unten Breite wählen.</p>' : '') +
@@ -2160,6 +2187,7 @@
         [1, 2, 3, 4].map(function (w) {
           return '<button type="button" class="btn small add-fuse-btn" data-action="add-fuse" data-width="' + w + '">+ ' + w + ' TE</button>';
         }).join('') +
+      '</div>' +
       '</div>' +
     '</div>';
   }
@@ -2515,7 +2543,7 @@
     }
     if (action === 'copy-field') {
       var copiedRows = fieldObj.rows.map(function (r) {
-        var copied = makeRow(r.name ? r.name + ' (Kopie)' : '', r.fuses.map(function (f) { return makeFuse(f.text, f.note, f.width, f.auto); }), { enabled: r.autofillTe === true, maxTe: r.autofillMaxTe || 0 });
+        var copied = makeRow(r.name ? r.name + ' (Kopie)' : '', r.fuses.map(function (f) { return makeFuse(f.text, f.note, f.width, f.auto); }), { enabled: r.autofillTe === true, maxTe: r.autofillMaxTe || 0 }, r.collapsed === true);
         applyRowAutofill(copied);
         return copied;
       });
@@ -2610,10 +2638,21 @@
       var rowIndexCopy = fieldObj.rows.indexOf(row);
       var copiedFuses = row.fuses.map(function (f) { return makeFuse(f.text, f.note, f.width, f.auto); });
       var copyName = (row.name || 'Reihe') + ' (Kopie)';
-      var copiedRow = makeRow(copyName, copiedFuses, { enabled: row.autofillTe === true, maxTe: row.autofillMaxTe || 0 });
+      var copiedRow = makeRow(copyName, copiedFuses, { enabled: row.autofillTe === true, maxTe: row.autofillMaxTe || 0 }, row.collapsed === true);
       applyRowAutofill(copiedRow);
       fieldObj.rows.splice(rowIndexCopy + 1, 0, copiedRow);
       renderRows();
+    } else if (action === 'toggle-row') {
+      row.collapsed = !row.collapsed;
+      card.classList.toggle('collapsed', row.collapsed);
+      var rowBody = card.querySelector('.row-body');
+      if (rowBody) rowBody.hidden = row.collapsed;
+      btn.setAttribute('aria-expanded', String(!row.collapsed));
+      var toggleLabel = row.collapsed ? 'Reihe ausklappen' : 'Reihe einklappen';
+      btn.setAttribute('title', toggleLabel);
+      btn.setAttribute('aria-label', toggleLabel);
+      scheduleSave();
+      return;
     } else if (action === 'delete-row') {
       var hasContent = row.fuses.some(function (f) { return f.text.trim() || f.note.trim(); });
       if (hasContent && !window.confirm('Reihe „' + (row.name || 'Unbenannt') + '“ mit ' + row.fuses.length + ' Sicherungen löschen?')) return;
